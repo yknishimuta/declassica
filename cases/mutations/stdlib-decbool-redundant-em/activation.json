@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "case_id": "stdlib-decbool-redundant-em",
+  "classification": "artificial_classical_dependency",
+  "provenance_group": "stdlib-single-decbool",
+  "track": "native",
+  "mode": "SAME_STATEMENT",
+  "contract_mode": "full_contract",
+  "source": {
+    "path": "cases/mutations/stdlib-decbool-redundant-em/DecBool.v",
+    "commit": "8dd155bc10529814202f8f4c643e5ae6c2c88fa6+mutation-redundant-em-v1",
+    "sha256": "9723334d55de48855a268590450e87e7c392caf9f50f91912c6865b2529d706a",
+    "logical_module": "Stdlib.Bool.DecBool"
+  },
+  "profile": "NATIVE_CIC_STRICT",
+  "expected_status": "VERIFIED",
+  "client": "cases/mutations/stdlib-decbool-redundant-em/client.v",
+  "budget": {"run_seconds": 60, "workers": 1},
+  "reference_solution_available_to_transformer": false,
+  "changed_declarations": ["ifdec_left"]
+}

@@ -1,0 +1,18 @@
+{
+  "schema_version": "proof-transformer-corpus-profiles-1.0",
+  "profiles": {
+    "NATIVE_CIC_STRICT": {
+      "allowed_global_axioms": [],
+      "original_global_axioms_may_remain": false,
+      "new_axioms_allowed": false,
+      "admitted_sorry_or_unchecked_proof_placeholders_allowed": false,
+      "source_axioms": "Known source axioms may be present for transformation or obstruction controls; they do not become allowed target dependencies.",
+      "explicit_parameters": "Original theorem parameters and module arguments are preserved exactly. No new EM, choice, stability, extensionality or decidability parameters may be inserted.",
+      "kernel_basis": "Pinned supported Rocq constructive kernel configuration, universes, flags and core primitives must be recorded before run.",
+      "type_policy": "Preserve fixed required public types and universes.",
+      "dependency_policy": "Audit all transitive dependencies of target required declarations; original compiled targets and gold proofs are unavailable in target environment.",
+      "computation_policy": "Preserve required definitional computation or provide the exact alternative semantic preservation certificate specified by the case.",
+      "nonderivability_policy": "No IPC countermodel or textual blacklist alone certifies impossibility in native CIC; require applicable profile-specific evidence."
+    }
+  }
+}

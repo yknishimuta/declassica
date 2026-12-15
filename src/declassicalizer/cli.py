@@ -1,0 +1,168 @@
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+from .budget import RunBudget
+from .evaluation import case_list, dependency_delta, inspect, write_ledger
+from .pipeline import Pipeline, PipelineError
+from .project import ProjectPipeline, ProjectPipelineError
+from .rocq import RocqCliAdapter, Toolchain
+from .isolation import require_run_destination
+
+
+def parser() -> argparse.ArgumentParser:
+    command = argparse.ArgumentParser(prog="declassicalizer")
+    subcommands = command.add_subparsers(dest="command", required=True)
+    run = subcommands.add_parser("run")
+    run.add_argument("--repository", type=Path, default=Path.cwd())
+    selection = run.add_mutually_exclusive_group(required=True)
+    selection.add_argument("--activation", type=Path)
+    selection.add_argument("--case")
+    run.add_argument("--output", type=Path, required=True)
+    run.add_argument("--parent-run", type=Path)
+    run.add_argument("--candidates", type=int)
+    run.add_argument("--run-seconds", type=float)
+    run.add_argument("--command-seconds", type=float)
+    run.add_argument("--measure-memory", action="store_true")
+    run.add_argument("--memory-bytes", type=int)
+    run.add_argument(
+        "--strategy", choices=("identity", "redundant-em", "auto"), required=True
+    )
+    cases = subcommands.add_parser("cases")
+    cases.add_argument("--repository", type=Path, default=Path.cwd())
+    corpus = subcommands.add_parser("corpus", help="verify a fixed corpus archive and prepare a release fixture")
+    corpus.add_argument("--repository", type=Path, default=Path.cwd())
+    corpus.add_argument("--archive", type=Path, required=True)
+    corpus.add_argument("--source", required=True)
+    corpus.add_argument("--prepare-decbool", action="store_true")
+    receipt = subcommands.add_parser("receipt")
+    receipt.add_argument("path", type=Path)
+    receipt.add_argument("--toolchain-lock", type=Path)
+    for key in ("generation", "inputs", "contract", "profile", "checker"):
+        receipt.add_argument(f"--expect-{key}")
+    diff = subcommands.add_parser("diff")
+    diff.add_argument("path", type=Path)
+    ledger = subcommands.add_parser("ledger")
+    ledger.add_argument("paths", type=Path, nargs="+")
+    ledger.add_argument("--format", choices=("json", "csv"), default="json")
+    ledger.add_argument("--facts", type=Path)
+    ledger.add_argument("--output", type=Path)
+    fixed = subcommands.add_parser("fixed-eval")
+    fixed.add_argument("--repository", type=Path, default=Path.cwd())
+    fixed.add_argument("--case", required=True)
+    fixed.add_argument("--archive", type=Path, required=True)
+    fixed.add_argument("--strategy", choices=("auto", "identity"), required=True)
+    fixed.add_argument("--output", type=Path, required=True)
+    fixed.add_argument("--toolchain-lock", type=Path)
+    topology = subcommands.add_parser("topology", help="regenerate the fixed natural Topology input")
+    topology.add_argument("--repository", type=Path, default=Path.cwd())
+    topology.add_argument("--archive", type=Path, required=True)
+    topology.add_argument("--output", type=Path, required=True)
+    topology.add_argument("--toolchain-lock", type=Path)
+    return command
+
+
+def main(argv: list[str] | None = None) -> int:
+    command = parser()
+    args = command.parse_args(argv)
+    if args.command != "run":
+        try:
+            if args.command == "cases":
+                print(json.dumps(case_list(args.repository), indent=2))
+            elif args.command == "corpus":
+                from .corpus_inputs import prepare_decbool, verify_archive
+                source = verify_archive(args.repository, args.archive, args.source)
+                report = {"source": source["id"], "commit": source["commit"], "sha256": source["archive_sha256"]}
+                if args.prepare_decbool:
+                    if args.source != "stdlib":
+                        raise ValueError("the DecBool mutation requires the fixed Stdlib archive")
+                    report["prepared"] = str(prepare_decbool(args.repository, args.archive))
+                print(json.dumps(report))
+            elif args.command == "receipt":
+                expected = {key.removeprefix("expect_"): value
+                            for key, value in vars(args).items()
+                            if key.startswith("expect_") and value is not None}
+                report = inspect(args.path, expected)
+                if args.toolchain_lock:
+                    from .applicability import applicability
+                    from .finalizer import load_verified_receipt
+                    report["applicability"] = applicability(load_verified_receipt(args.path),
+                                                            json.loads(args.toolchain_lock.read_text()))
+                print(json.dumps(report, indent=2))
+            elif args.command == "diff":
+                print(json.dumps(dependency_delta(json.loads(args.path.read_text())), indent=2))
+            elif args.command == "fixed-eval":
+                from .fixed_eval import run_fixed
+                result = run_fixed(args.repository.resolve(), args.case, args.archive.resolve(),
+                                   args.output, args.strategy,
+                                   toolchain_lock=args.toolchain_lock)
+                print(json.dumps({"case_id": args.case, "status": result["status"]}))
+            elif args.command == "topology":
+                from .topology_acceptance import accept
+                path = accept(args.repository.resolve(), args.output, archive=args.archive,
+                              toolchain_lock=args.toolchain_lock)
+                print(json.dumps({"status": "VERIFIED", "receipt": str(path / "receipt.json")}))
+            else:
+                if args.output is not None:
+                    with args.output.open("x", encoding="utf-8", newline="") as stream:
+                        write_ledger(args.paths, args.format, facts=args.facts, stream=stream)
+                else:
+                    write_ledger(args.paths, args.format, facts=args.facts)
+        except (RuntimeError, ValueError, OSError) as error:
+            command.error(str(error))
+        return 0
+    repository = args.repository.resolve()
+    try:
+        toolchain = Toolchain.from_lock(repository / "toolchains/native-dev.lock.json")
+        output = require_run_destination(args.output, (toolchain.prefix, repository / "artifacts",
+                                                       repository / "corpus", repository / "cases"))
+    except (ValueError, OSError) as error:
+        command.error(str(error))
+    if args.case is not None:
+        found = next((case for case in case_list(repository)
+                      if case["case_id"] == args.case), None)
+        if not found or not found["activation"]:
+            command.error(f"case is not activated: {args.case}")
+        activation_path = repository / found["activation"]
+    else:
+        activation_path = args.activation.resolve()
+    activation = json.loads(activation_path.read_text())
+    adapter = RocqCliAdapter(toolchain)
+    pipeline = (
+        ProjectPipeline(repository, adapter)
+        if activation.get("schema_version") == 2
+        else Pipeline(repository, adapter)
+    )
+    overrides = (args.candidates, args.run_seconds, args.command_seconds)
+    extra = {}
+    custom_budget = (any(value is not None for value in overrides)
+                     or args.measure_memory or args.memory_bytes is not None)
+    if args.parent_run is not None or custom_budget:
+        if not isinstance(pipeline, ProjectPipeline):
+            command.error("budget overrides and resume require a project activation")
+        if args.parent_run is not None:
+            extra["parent_run"] = args.parent_run.resolve()
+        contract = json.loads(activation_path.with_name("contract.json").read_text())
+        if custom_budget:
+            candidates, run_seconds, command_seconds = overrides
+            try:
+                pipeline.budget = RunBudget(
+                    run_seconds if run_seconds is not None else contract.get("run_seconds", 900),
+                    command_seconds if command_seconds is not None else contract.get("command_seconds", 120),
+                    candidates if candidates is not None else contract.get("candidate_budget", 4),
+                    measure_memory=args.measure_memory, memory_bytes=args.memory_bytes,
+                )
+            except ValueError as error:
+                command.error(str(error))
+    try:
+        result = pipeline.run(
+            activation_path, output, strategy=args.strategy, **extra
+        )
+    except (PipelineError, ProjectPipelineError, ValueError, OSError) as error:
+        print(json.dumps({"status": "ERROR", "reason": str(error)}, ensure_ascii=False))
+        return 2
+    print(json.dumps({"status": result["status"], "result": str(args.output / "result.json")}))
+    return 0
+

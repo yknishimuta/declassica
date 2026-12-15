@@ -1,0 +1,26 @@
+{
+  "case_id": "stdpp-package",
+  "source_id": "stdpp",
+  "split": "holdout_candidate",
+  "sequence": 1,
+  "source_commit": "c844713f8faa5dce80f131eace5418e092880971",
+  "profile": "NATIVE_CIC_STRICT",
+  "strategy": "auto",
+  "target_file_count": 55,
+  "target_selection": "all target_files for stdpp-package in the fixed corpus catalog",
+  "dependencies": "only the pinned Rocq Corelib, Ltac runtime, Stdlib, and fixed stdpp package",
+  "required_contract": "all public declarations, types, universes, instances, notations, and transparent computations",
+  "allowed_global_assumptions": [],
+  "clients": [
+    "tests/fin_maps.v",
+    "tests/decidable.v",
+    "tests/sets.v",
+    "tests/propset.v",
+    "tests/typeclasses.v",
+    "tests/tactics.v"
+  ],
+  "budget": {"candidate_attempts": 4, "run_seconds": 900, "command_seconds": 120, "memory_bytes": null},
+  "gates": ["G-TYPE", "G-ASSUMPTIONS", "G-COMPLETE", "G-REPLAY", "G-COVERAGE", "G-CLOSURE", "G-COMPUTATION"],
+  "adjustments": [],
+  "next_candidates": ["reglang-small-roots", "reglang-package", "finmap-package"]
+}

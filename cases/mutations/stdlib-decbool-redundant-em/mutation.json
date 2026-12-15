@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "mutation_id": "stdlib-decbool-ifdec-left-redundant-em-v1",
+  "classification": "artificial_classical_dependency",
+  "original_source_commit": "8dd155bc10529814202f8f4c643e5ae6c2c88fa6",
+  "original_file_sha256": "30214f1ec101d1a03ef061dbd69638675dddfbb5e58d90b818c5c31332783008",
+  "mutated_file_sha256": "9723334d55de48855a268590450e87e7c392caf9f50f91912c6865b2529d706a",
+  "changed_declarations": ["ifdec_left"],
+  "public_contract_changed": false,
+  "reference_solution_isolation": "transformer receives only mutated source, contract, profile, and client"
+}

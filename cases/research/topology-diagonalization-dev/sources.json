@@ -1,0 +1,30 @@
+{
+  "distribution": {
+    "prefix": "topology-1e898b95f68f9ce75bf44faa8446992b03c84052",
+    "sha256": "eb112c0a73d081b22ace4ee3d38ae5b9b20e292f8d6f9cbbd853acddf358b670",
+    "url": "https://codeload.github.com/rocq-community/topology/tar.gz/1e898b95f68f9ce75bf44faa8446992b03c84052"
+  },
+  "files": {
+    "Cardinals/Cardinals.v": "17feec1cd2d263968755470c16533d499a8083b9e81c31aca3ce52e72535bc50",
+    "Cardinals/CardinalsEns.v": "e67e815ce11621ab96cabc2df1e6f4f98b2f1c8fc5b6813e401c34936a77be62",
+    "Cardinals/Diagonalization.v": "28718491a29e5ab77ed72528f9c32a22d12cb605dd0c8cc9802d7ffc879a53b1",
+    "DecidableDec.v": "18f4386a239f53c6f0884861b7ee5c2c454d02da0ff8b70b592abf5676ba04ce",
+    "EnsemblesImplicit.v": "fbfef30a7b3bdc49fe8c545b47e4eb6432c7f24b8ec34ffb07ff66c37f5a955c",
+    "EnsemblesSpec.v": "7e8ff2a4338318a9652cd03be6095f7e0a4668f975479befaa7390476d3c4fb6",
+    "EnsemblesTactics.v": "37bcb62b02cf8b4d0c888b637c7a8d4f1a2c1a52939e2a267d69577c4265fd54",
+    "Families.v": "eab5d76f4053080b370e4443e83249b5ccaca9b301e472c80f5f05b8e8c33d82",
+    "FunctionProperties.v": "baa8b66e7cdbaf4c3fa2fabc65e77c260ad08bc2b5f10df33c42f8fed714da9a",
+    "FunctionPropertiesEns.v": "6c212f34bf4e0f4f22c6099db8bb3d28c0c4d172b3c7b0c1d1bc0d14b6c2d41c",
+    "Image.v": "d252f43af8d894e924571c93a25fbe20cf785e158d89ab2726d51e578d35f483",
+    "ImageImplicit.v": "1bab148d1b1c72a58aca9e835d47a87dd5a45bb12a10eb65ae39f246421ec123",
+    "IndexedFamilies.v": "65b56a8e34f90658e69adf267752006ba06aeeb562392bf3564206a040065c8b",
+    "InverseImage.v": "f1b4224d7acee9cdc58808abaa77cef427c9bcf2b7e09bd56014bcca9dfdfc9d",
+    "Powerset_facts.v": "e374b7014287c4c1ac9098e7afdfad20af8e50971bf05504bcaaaa559946ce4a",
+    "Proj1SigInjective.v": "a1185f14cfffcd661482de7095dab554e60460cb1e4799aa158718e7911bb050",
+    "Quotients.v": "c3100356c811f3cc0922a6cd88041bc22ba24050c16f80341288f85d0ae091d7",
+    "Relation_Definitions_Implicit.v": "17ef72e3d366f91701434158b4dd9f2eb4c06691f0b5d94d7e699eea45762357",
+    "ReverseMath/AddSubtract.v": "492d19752e51f5c5450e58162ba578314ff3c5cf5028dc3e5f0b804c9cb8ffd1",
+    "ZornsLemma.v": "423212acb6a0f0a1a09464ccf70aa5765ba4cd751e1f6836462be57046e99d51"
+  },
+  "source_commit": "1e898b95f68f9ce75bf44faa8446992b03c84052"
+}

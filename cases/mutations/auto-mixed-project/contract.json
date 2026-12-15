@@ -1,0 +1,25 @@
+{
+  "schema_version": 2,
+  "case_id": "auto-mixed-project",
+  "declaration_policy": "all_public_declarations_plus_explicit_internal_exceptions",
+  "public_setting_policy": "all_registered_source_forms_except_transform_removals",
+  "required_declaration_count": 8,
+  "required_setting_count": 5,
+  "removable_internal_declarations": [
+    "MixedAuto.Specialize.private_general_em"
+  ],
+  "allowed_removed_public_settings": {
+    "MixedAuto.DecidableEq": ["Require Import Stdlib.Logic.Classical_Prop."],
+    "MixedAuto.StableNeg": ["Require Import Stdlib.Logic.Classical_Prop."],
+    "MixedAuto.Specialize": ["Require Import Stdlib.Logic.Classical_Prop."],
+    "MixedAuto.Reproof": ["Require Import Stdlib.Logic.Classical_Prop."]
+  },
+  "allowed_global_assumptions": [],
+  "type_policy": "unchanged_public_headers_plus_fixed_kernel_elaboration",
+  "candidate_budget": 5,
+  "reproof_tactics": ["assumption", "tauto", "firstorder"],
+  "computation_obligations": [
+    "mixed_nat_eq_dec computes definitionally",
+    "all four transformed public theorems remain usable through aggregate"
+  ]
+}

@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+build/
+dist/
+runs/
+toolchains/*-dev.lock.json
+/cases/mutations/stdlib-decbool-redundant-em/DecBool.v
+*.vo
+*.vos
+*.vok
+*.glob

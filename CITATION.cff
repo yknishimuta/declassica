@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use this software in research, cite this software and the exact commit used."
+title: Declassicalizer
+type: software
+version: 0.2.0-alpha.1
+license: MIT
+authors:
+  - family-names: Nishimuta
+    given-names: Yuki
+abstract: "Research prototype for checked same-statement Rocq proof transformations."

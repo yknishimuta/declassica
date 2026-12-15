@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "rocq": "9.2.0",
+  "rocq_stdlib": "9.2.0",
+  "ocaml": "5.2.1",
+  "dune": "3.23.0",
+  "kernel_flags": ["-boot"],
+  "isolated": true,
+  "packages": {
+    "ocaml-base-compiler": "5.2.1",
+    "dune": "3.23.0",
+    "rocq-runtime": "9.2.0",
+    "rocq-core": "9.2.0",
+    "rocq-stdlib": "9.2.0"
+  },
+  "hb_extension": {
+    "rocq-hierarchy-builder": "1.10.3",
+    "rocq-elpi": "3.4.0",
+    "elpi": "3.7.3"
+  }
+}

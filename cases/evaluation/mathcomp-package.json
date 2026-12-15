@@ -1,0 +1,16 @@
+{
+  "case_id": "mathcomp-package",
+  "source_id": "mathcomp",
+  "split": "development",
+  "source_commit": "7cde45afa55ead3410e17081d9ab4bdd53def3e7",
+  "profile": "NATIVE_CIC_STRICT",
+  "strategy": "identity",
+  "target_file_count": 25,
+  "target_selection": "all target_files for mathcomp-package in the fixed corpus catalog",
+  "dependencies": "the attested Rocq Corelib, Stdlib, Ltac2, HB and Elpi logical roots",
+  "required_contract": "All compiled library content, including public declarations and universe constraints, HB-generated structures and settings, notation, and computation. Replay both frozen corpus clients.",
+  "allowed_global_assumptions": [],
+  "clients": ["test_suite/imset2_finset.v", "test_suite/test_guard.v"],
+  "budget": {"candidate_attempts": 1, "run_seconds": 900, "command_seconds": 120, "memory_bytes": null},
+  "gates": ["G-TYPE", "G-ASSUMPTIONS", "G-COMPLETE", "G-REPLAY", "G-COVERAGE", "G-CLOSURE", "G-COMPUTATION"]
+}

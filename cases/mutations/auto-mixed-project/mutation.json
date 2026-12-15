@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "mutation_id": "auto-mixed-project-v1",
+  "classification": "artificial_mixed_project",
+  "expected_rules": [
+    "R2-decidable-em",
+    "R3-stable-dne",
+    "R4-internal-specialization",
+    "R5-reproof-tauto"
+  ],
+  "public_contract_changed": false,
+  "reference_solution_isolation": "no pre-mutation constructive proofs are available to the transformer"
+}

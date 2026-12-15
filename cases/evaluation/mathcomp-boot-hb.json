@@ -1,0 +1,13 @@
+{
+  "case_id": "mathcomp-boot-hb",
+  "source_id": "mathcomp",
+  "split": "development",
+  "source_commit": "7cde45afa55ead3410e17081d9ab4bdd53def3e7",
+  "profile": "NATIVE_CIC_STRICT",
+  "strategy": "identity",
+  "target_file_count": 5,
+  "files": ["boot/ssreflect.v", "boot/ssrnotations.v", "boot/ssrfun.v", "boot/ssrbool.v", "boot/eqtype.v"],
+  "client": "cases/evaluation/mathcomp-hb-client.v",
+  "budget": {"candidate_attempts": 1, "run_seconds": 240, "command_seconds": 120, "memory_bytes": null},
+  "gates": ["G-TYPE", "G-ASSUMPTIONS", "G-COMPLETE", "G-REPLAY", "G-COVERAGE", "G-CLOSURE", "G-COMPUTATION"]
+}

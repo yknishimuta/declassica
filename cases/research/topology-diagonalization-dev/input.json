@@ -1,0 +1,90 @@
+{
+  "baseline_status": "VERIFIED_MINIMAL_CLOSURE",
+  "logical_root": "ZornsLemma",
+  "target_module": "ZornsLemma.Cardinals.Diagonalization",
+  "dependency_closure": [
+    "Relation_Definitions_Implicit.v",
+    "EnsemblesImplicit.v",
+    "ImageImplicit.v",
+    "FunctionProperties.v",
+    "EnsemblesSpec.v",
+    "EnsemblesTactics.v",
+    "Image.v",
+    "Families.v",
+    "IndexedFamilies.v",
+    "Powerset_facts.v",
+    "InverseImage.v",
+    "Quotients.v",
+    "ZornsLemma.v",
+    "ReverseMath/AddSubtract.v",
+    "Proj1SigInjective.v",
+    "DecidableDec.v",
+    "FunctionPropertiesEns.v",
+    "Cardinals/Cardinals.v",
+    "Cardinals/CardinalsEns.v",
+    "Cardinals/Diagonalization.v"
+  ],
+  "candidate": {
+    "audit_first": [
+      "cantor_diag2_ens",
+      "cardinals_unbounded_ens"
+    ],
+    "explicit_lemma_names_static": [
+      "Prop_contradiction_neq",
+      "P_neq_not_P",
+      "cantor_diag",
+      "cantor_diag2",
+      "cardinals_unbounded",
+      "cantor_diag2_ens",
+      "cardinals_unbounded_ens"
+    ],
+    "opam_coq_constraint": "\"coq\" {(>= \"8.16\" & < \"9.3~\") | (= \"dev\")}",
+    "purpose": "natural_development_candidate_only",
+    "related_source_files": [
+      {
+        "path": "coq-zorns-lemma.opam",
+        "sha256": "17cf086bdf29f0592d58caf7e666f8c77f0778d93f1a36ad26da487100982bf2"
+      },
+      {
+        "path": "_CoqProject",
+        "sha256": "f9439a1fc135faa22f7d3a88db835a14f0a84820760d077ca1985732923887b1"
+      },
+      {
+        "path": "theories/ZornsLemma/dune",
+        "sha256": "e801a99baa87c01766fc195405ec5ec8961a524b005703efb6d026690a111581"
+      },
+      {
+        "path": "theories/ZornsLemma/Cardinals/CardinalsEns.v",
+        "sha256": "e67e815ce11621ab96cabc2df1e6f4f98b2f1c8fc5b6813e401c34936a77be62"
+      },
+      {
+        "path": "theories/ZornsLemma/Cardinals/Cardinals.v",
+        "sha256": "17feec1cd2d263968755470c16533d499a8083b9e81c31aca3ce52e72535bc50"
+      },
+      {
+        "path": "theories/ZornsLemma/FunctionPropertiesEns.v",
+        "sha256": "6c212f34bf4e0f4f22c6099db8bb3d28c0c4d172b3c7b0c1d1bc0d14b6c2d41c"
+      },
+      {
+        "path": "theories/ZornsLemma/FunctionProperties.v",
+        "sha256": "baa8b66e7cdbaf4c3fa2fabc65e77c260ad08bc2b5f10df33c42f8fed714da9a"
+      },
+      {
+        "path": "theories/ZornsLemma/Powerset_facts.v",
+        "sha256": "e374b7014287c4c1ac9098e7afdfad20af8e50971bf05504bcaaaa559946ce4a"
+      }
+    ],
+    "root": {
+      "path": "theories/ZornsLemma/Cardinals/Diagonalization.v",
+      "sha256": "28718491a29e5ab77ed72528f9c32a22d12cb605dd0c8cc9802d7ffc879a53b1"
+    },
+    "source_id": "topology",
+    "suggested_id": "topology-diagonalization-dev"
+  },
+  "case_id": "topology-diagonalization-dev",
+  "prior_result": "artifacts/m2-natural-infinite-sets-g1/result.json",
+  "profile": "NATIVE_CIC_STRICT",
+  "schema_version": 1,
+  "source_commit": "1e898b95f68f9ce75bf44faa8446992b03c84052",
+  "source_root": "corpus/topology-1e898b95f68f"
+}

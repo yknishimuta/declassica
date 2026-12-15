@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "case_id": "stdlib-decbool-redundant-em",
+  "logical_module": "Stdlib.Bool.DecBool",
+  "required_declarations": ["ifdec", "ifdec_left", "ifdec_right"],
+  "public_metadata": ["Set Implicit Arguments.", "Unset Implicit Arguments."],
+  "types": {
+    "ifdec": "kernel-elaborated-at-run-time",
+    "ifdec_left": "kernel-elaborated-at-run-time",
+    "ifdec_right": "kernel-elaborated-at-run-time"
+  },
+  "universe_policy": "preserve-kernel-elaboration",
+  "allowed_global_assumptions": [],
+  "computation_obligations": ["ifdec_left_branch_definitional", "ifdec_right_branch_definitional"]
+}
+

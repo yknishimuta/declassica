@@ -1,0 +1,28 @@
+{
+  "schema_version": 2,
+  "case_id": "auto-mixed-project",
+  "classification": "artificial_mixed_project",
+  "track": "native",
+  "mode": "SAME_STATEMENT",
+  "contract_mode": "full_contract",
+  "source_root": "cases/mutations/auto-mixed-project/input",
+  "logical_root": "MixedAuto",
+  "baseline_uses_ambient_stdlib": true,
+  "files": [
+    {"path": "DecidableEq.v", "logical_module": "MixedAuto.DecidableEq", "sha256": "324722920042cb4c1ad6b87d0c40a3b1cebbdba2434ebb375d12452581e796d5"},
+    {"path": "StableNeg.v", "logical_module": "MixedAuto.StableNeg", "sha256": "b9f5f3dc024fadfdb49e8da39c603b04c4004beade62561ee1ad560b326231fb"},
+    {"path": "Specialize.v", "logical_module": "MixedAuto.Specialize", "sha256": "224c2b0470889300fc85e73b0af1cb75360432626b6acca14e569390fee68641"},
+    {"path": "Reproof.v", "logical_module": "MixedAuto.Reproof", "sha256": "f75fa5401609979982a6fdc98ef1063a2f68a56b1bf5a8af1c310d63e1e21431"},
+    {"path": "Aggregate.v", "logical_module": "MixedAuto.Aggregate", "sha256": "989f0b18c1bf93ccaea78ca77232cb8c59e62116060acae4ee92892d86ee6d0a"}
+  ],
+  "classical_audit_declarations": [
+    "MixedAuto.DecidableEq.mixed_decide_nat",
+    "MixedAuto.StableNeg.mixed_stable_negation",
+    "MixedAuto.Specialize.mixed_specialized_nat",
+    "MixedAuto.Reproof.mixed_swap",
+    "MixedAuto.Aggregate.mixed_aggregate"
+  ],
+  "profile": "NATIVE_CIC_STRICT",
+  "client": "cases/mutations/auto-mixed-project/client.v",
+  "reference_solution_available_to_transformer": false
+}
