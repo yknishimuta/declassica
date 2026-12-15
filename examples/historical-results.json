@@ -1,0 +1,50 @@
+{
+  "toolchain": {
+    "rocq": "9.3.0",
+    "ocaml": "5.2.1",
+    "dune": "3.24.2"
+  },
+  "examples": {
+    "topology": {
+      "original_client_sha256": "cfc5c950b84a152da877e941a50e1ec088aacd10e2886eb2a205cab29f2d8556",
+      "theorems": {
+        "Downstream.ConstructiveTopologyClient.positive_subsets_not_enumerable": {
+          "original": [
+            "Classical_Prop.classic"
+          ],
+          "generated": []
+        },
+        "Downstream.ConstructiveTopologyClient.no_lossless_powerset_codec": {
+          "original": [
+            "Classical_Prop.classic"
+          ],
+          "generated": []
+        },
+        "Downstream.ConstructiveTopologyClient.no_bijection_from_positive_subsets": {
+          "original": [
+            "Description.constructive_definite_description",
+            "Classical_Prop.classic"
+          ],
+          "generated": []
+        }
+      },
+      "kernel_check": "PASS on both library variants",
+      "original_generation": null,
+      "accepted_generation": "76fcda57062787d2e74327ed6295d450c90f9bd69dad48b357b7d9914d7f8fa4"
+    },
+    "extlib": {
+      "original_client_sha256": "552be9281791fc52deb156459bd455fff7525a8f901a4cfa8032fb0531f41dec",
+      "theorems": {
+        "Downstream.ConstructiveFinClient.successor_comparisons_chain": {
+          "original": [
+            "Eqdep.Eq_rect_eq.eq_rect_eq"
+          ],
+          "generated": []
+        }
+      },
+      "kernel_check": "PASS on both library variants",
+      "original_generation": null,
+      "accepted_generation": "8458610e3a92c567b2caa1b5cbbdca357fe0489c4429cffec9770802c53c14ac"
+    }
+  }
+}

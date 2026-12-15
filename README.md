@@ -27,6 +27,9 @@ python3 -m venv .venv
 .venv/bin/declassicalizer receipt runs/decbool/publication/current/receipt.json
 ```
 
+See the [downstream proof examples](examples/) for Topology and ExtLib clients,
+assumption comparisons, and reproduction from fixed upstream revisions.
+
 First-party code and documentation are distributed under the [MIT License](LICENSE).
 
 [Installation and reproduction](docs/release/install.md) ·

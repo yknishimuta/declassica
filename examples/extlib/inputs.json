@@ -1,0 +1,18 @@
+{
+  "distribution": {
+    "url": "https://codeload.github.com/rocq-community/coq-ext-lib/tar.gz/dd32f1c56f41d699ed2ffd4193a876c87fc44926",
+    "prefix": "coq-ext-lib-dd32f1c56f41d699ed2ffd4193a876c87fc44926",
+    "sha256": "07e03634ed1ccdd5e7e42b209cef35abaad6e70d3cedd2f66a0a3a2b9000cd5d"
+  },
+  "source_commit": "dd32f1c56f41d699ed2ffd4193a876c87fc44926",
+  "license": "BSD-2-Clause",
+  "notice_sha256": "0b29ddb1e8bcd044cc74aaa8f6de8502f687013ebbc9a7dc788d1c726fb9e5c6",
+  "files": {
+    "Core/RelDec.v": "1443871ca55502b0541d702a485c40e7f0c3efc1bb77455adb2ff78a6bd8889f",
+    "Data/Fin.v": "dd076da8ce2d9280334c2de358e88ab8c5272e956661b4315520baa19dbc7e20",
+    "Structures/EqDep.v": "5210389f56d675fc8cdd9615cf53d325be7c08b5d0a7dd2d64b1399e8f386bed",
+    "Tactics/Consider.v": "637a1dacbffc36f31af9e9794e90cfb6273c90ad71033bea099172b713bbbe52",
+    "Tactics/EqDep.v": "798b4115fda8018d1d1e7393c3644d0068b18097c2929015fa27fe09ecd9e82d",
+    "Tactics/Injection.v": "3415ea3c9e938963b15b57c504056fbaf2c8d2f69da4671bfa5b2403f428faf0"
+  }
+}
