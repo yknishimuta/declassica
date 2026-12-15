@@ -1,6 +1,7 @@
 # Declassicalizer
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25242673.svg)](https://doi.org/10.5281/zenodo.25242673)　[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-## Automated transformation of classical mathematical libraries into constructive ones.
+ **Automated transformation of classical mathematical libraries into constructive ones.**
 
 Declassicalizer is a tool for analyzing axiom dependencies in Rocq (formerly Coq) libraries and automatically transforming proofs that rely on classical principles, such as the law of excluded middle and double-negation elimination, into constructive proofs whenever its transformation strategies succeed.
 

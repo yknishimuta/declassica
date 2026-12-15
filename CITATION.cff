@@ -3,8 +3,11 @@ message: "If you use this software in research, cite this software and the exact
 title: Declassicalizer
 type: software
 version: 0.2.0-alpha.1
-license: MIT
 authors:
   - family-names: Nishimuta
     given-names: Yuki
-abstract: "Research prototype for checked same-statement Rocq proof transformations."
+doi: 10.5281/zenodo.25242673
+repository-code: "https://github.com/yknishimuta/declassicalizer"
+date-released: 2026-12-15
+license: MIT
+abstract: "A research tool for automated constructivization and validated regeneration of Rocq proof libraries while preserving theorem statements and public interfaces."
