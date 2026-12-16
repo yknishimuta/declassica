@@ -8,8 +8,8 @@ from pathlib import Path
 
 def build(output: Path) -> None:
     source = Path(__file__).resolve().parents[1] / "src"
-    files = {"__main__.py": b"from declassicalizer.cli import main\nraise SystemExit(main())\n"}
-    for path in sorted((source / "declassicalizer").rglob("*.py")):
+    files = {"__main__.py": b"from declassica.cli import main\nraise SystemExit(main())\n"}
+    for path in sorted((source / "declassica").rglob("*.py")):
         files[path.relative_to(source).as_posix()] = path.read_bytes()
     with output.open("xb") as stream:
         stream.write(b"#!/usr/bin/env python3\n")

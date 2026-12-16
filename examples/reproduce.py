@@ -13,11 +13,11 @@ from types import SimpleNamespace
 import tarfile
 from urllib.request import urlopen
 
-from declassicalizer.finalizer import load_verified_receipt
-from declassicalizer.rocq import RocqCliAdapter, Toolchain
-from declassicalizer.rules import eliminate_fin_rel_dec_eqdep
-from declassicalizer.toolchain_lock import validate_installation
-from declassicalizer.topology_acceptance import accept
+from declassica.finalizer import load_verified_receipt
+from declassica.rocq import RocqCliAdapter, Toolchain
+from declassica.rules import eliminate_fin_rel_dec_eqdep
+from declassica.toolchain_lock import validate_installation
+from declassica.topology_acceptance import accept
 
 from rocq_client import evaluate, sha
 
@@ -105,7 +105,7 @@ def run(args):
         if sha(archive) != dist["sha256"]:
             raise ValueError("download does not match the pinned SHA-256")
     if args.darwin_sandbox:
-        os.environ["DECLASSICALIZER_WRITE_SANDBOX"] = "darwin"
+        os.environ["DECLASSICA_WRITE_SANDBOX"] = "darwin"
 
     namespace = "ZornsLemma" if topology else "ExtLib"
     relative = Path("Cardinals/Diagonalization.v" if topology else "Data/Fin.v")

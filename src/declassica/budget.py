@@ -132,7 +132,7 @@ class RunBudget:
 def _peak_rss(stderr: str, platform: str) -> int | None:
     if platform != "darwin" and not platform.startswith("linux"):
         return None
-    matches = re.findall(r"(?m)^declassicalizer-maxrss-bytes=(\d+)$", stderr)
+    matches = re.findall(r"(?m)^declassica-maxrss-bytes=(\d+)$", stderr)
     return int(matches[-1]) if matches else None
 
 
@@ -141,7 +141,7 @@ import os, signal, sys
 pid = os.posix_spawnp(sys.argv[1], sys.argv[1:], os.environ)
 _, status, usage = os.wait4(pid, 0)
 factor = 1 if sys.platform == 'darwin' else 1024
-print(f'declassicalizer-maxrss-bytes={usage.ru_maxrss * factor}', file=sys.stderr, flush=True)
+print(f'declassica-maxrss-bytes={usage.ru_maxrss * factor}', file=sys.stderr, flush=True)
 code = os.waitstatus_to_exitcode(status)
 if code < 0:
     if -code not in (signal.SIGKILL, signal.SIGSTOP):

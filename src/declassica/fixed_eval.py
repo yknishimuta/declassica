@@ -92,7 +92,7 @@ def run_fixed(repository: Path, case_id: str, archive: Path, output: Path, strat
             binding["holdout_history"] = {
                 "scope_freeze_sha256": _sha256(freeze_path),
                 "proof_rule_sources_unchanged": all(
-                    _sha256(repository / path) == digest
+                    _sha256(repository / "src/declassica" / Path(path).relative_to("src/declassicalizer")) == digest
                     for path, digest in previous["proof_rule_sha256"].items()
                 ),
                 "evaluation_path_changed": True,
@@ -121,7 +121,7 @@ def run_fixed(repository: Path, case_id: str, archive: Path, output: Path, strat
                           "outcome": "baseline_unavailable", "conversion_attempted": False,
                           "reason": "requires an isolated lock containing HB and Elpi"}
         else:
-            with tempfile.TemporaryDirectory(prefix="declassicalizer-mathcomp-") as tmp:
+            with tempfile.TemporaryDirectory(prefix="declassica-mathcomp-") as tmp:
                 root = Path(tmp).resolve()
                 try:
                     result = _compile_boot(adapter, root, sources, clients["client.v"])

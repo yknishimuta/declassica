@@ -6,8 +6,8 @@ pass `--repository` to each command.
 
 ```sh
 python3 -m venv .venv
-.venv/bin/python -m pip install /path/to/declassicalizer-0.2.0a1-py3-none-any.whl
-.venv/bin/declassicalizer --help
+.venv/bin/python -m pip install /path/to/declassica-0.2.0a2-py3-none-any.whl
+.venv/bin/declassica --help
 ```
 
 The native profile uses Rocq and Corelib 9.3.0, Stdlib 9.2.0, OCaml 5.2.1 and
@@ -17,7 +17,7 @@ executable, library and plugin artifacts. Shell switch selection and installed
 packages remain under the user's control.
 
 ```sh
-.venv/bin/python -m declassicalizer.toolchain_lock \
+.venv/bin/python -m declassica.toolchain_lock \
   --recipe toolchains/rocq93-release.recipe.json --switch /path/to/native-switch \
   --output toolchains/native-dev.lock.json --manifest native-installation.json
 ```
@@ -36,16 +36,16 @@ The CLI checks the archive digest and each used Topology member.
 curl -fL https://codeload.github.com/rocq-prover/stdlib/tar.gz/8dd155bc10529814202f8f4c643e5ae6c2c88fa6 -o stdlib.tar.gz
 curl -fL https://codeload.github.com/rocq-community/topology/tar.gz/1e898b95f68f9ce75bf44faa8446992b03c84052 -o topology.tar.gz
 
-.venv/bin/declassicalizer corpus --source stdlib --archive stdlib.tar.gz --prepare-decbool
-.venv/bin/declassicalizer run --case stdlib-decbool-redundant-em --strategy redundant-em --output runs/decbool
-.venv/bin/declassicalizer run --case auto-mixed-project --strategy auto --output runs/mixed
-.venv/bin/declassicalizer topology --archive topology.tar.gz --output runs/topology
-.venv/bin/declassicalizer receipt runs/topology/current/receipt.json
+.venv/bin/declassica corpus --source stdlib --archive stdlib.tar.gz --prepare-decbool
+.venv/bin/declassica run --case stdlib-decbool-redundant-em --strategy redundant-em --output runs/decbool
+.venv/bin/declassica run --case auto-mixed-project --strategy auto --output runs/mixed
+.venv/bin/declassica topology --archive topology.tar.gz --output runs/topology
+.venv/bin/declassica receipt runs/topology/current/receipt.json
 ```
 
 Use an unused output directory. Output placement, compiler inputs, and
 pre-existing artifact paths are checked before writing. Optional macOS worker
-isolation is available with `DECLASSICALIZER_WRITE_SANDBOX=darwin` on hosts
+isolation is available with `DECLASSICA_WRITE_SANDBOX=darwin` on hosts
 where `sandbox-exec` can run. In a container, mount the toolchain and input
 archive read-only and supply a separate writable run volume. Application path
 checks alone cannot constrain side effects of arbitrary Rocq plugins.

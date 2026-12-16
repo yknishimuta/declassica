@@ -1,12 +1,12 @@
-# Declassicalizer — Development Guidelines
+# Declassica — Development Guidelines
 
 ## Purpose and Scope
 
-Declassicalizer aims to automatically transform existing Rocq proofs and libraries into constructive counterparts while preserving their theorem statements and public interfaces.
+Declassica aims to automatically transform existing Rocq proofs and libraries into constructive counterparts while preserving their theorem statements and public interfaces.
 
 The default transformation mode is `SAME_STATEMENT` with `full_contract` for native Rocq projects.
 
-The project name is **Declassicalizer**. The CLI and repository name are `declassicalizer`.
+The project name is **Declassica**. The CLI and repository name are `declassica`.
 
 Before making changes, inspect the workspace, Git status, available build caches, and pinned input versions. Preserve unrelated projects and existing user changes.
 

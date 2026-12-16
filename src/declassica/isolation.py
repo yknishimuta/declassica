@@ -51,7 +51,9 @@ def compiler_process(args: list[str], *, root: Path, env: dict[str, str]) -> tup
         raise ValueError("temporary directory escapes its run")
     temp.mkdir(exist_ok=True)
     env = {**env, **dict.fromkeys(("TMPDIR", "TMP", "TEMP"), str(temp))}
-    policy = os.environ.get("DECLASSICALIZER_WRITE_SANDBOX", "paths")
+    policy = os.environ.get(
+        "DECLASSICA_WRITE_SANDBOX", os.environ.get("DECLASSICALIZER_WRITE_SANDBOX", "paths")
+    )
     if policy == "paths":
         return args, env
     if policy != "darwin" or sys.platform != "darwin":

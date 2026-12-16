@@ -13,7 +13,7 @@ from .isolation import require_run_destination
 
 
 def parser() -> argparse.ArgumentParser:
-    command = argparse.ArgumentParser(prog="declassicalizer")
+    command = argparse.ArgumentParser(prog="declassica")
     subcommands = command.add_subparsers(dest="command", required=True)
     run = subcommands.add_parser("run")
     run.add_argument("--repository", type=Path, default=Path.cwd())

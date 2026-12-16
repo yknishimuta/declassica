@@ -32,7 +32,7 @@ def verify(repository: Path, output: Path) -> None:
     module = case["target_module"]
     relative_target = original.relative_to(source / "theories/ZornsLemma")
     output.mkdir(parents=True, exist_ok=False)
-    with tempfile.TemporaryDirectory(prefix="declassicalizer-topology-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="declassica-topology-") as tmp:
         target = Path(tmp)
         reused = {}
         for relative in map(Path, case["dependency_closure"]):

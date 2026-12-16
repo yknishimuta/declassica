@@ -599,7 +599,7 @@ class ProjectPipeline:
 
     def _validate_auto_project_acceptance(self, project: Project, overrides: dict[Path, str]):
         try:
-            with tempfile.TemporaryDirectory(prefix="declassicalizer-auto-final-", dir=self.run_root) as tmp:
+            with tempfile.TemporaryDirectory(prefix="declassica-auto-final-", dir=self.run_root) as tmp:
                 base = Path(tmp).resolve()
                 root = base / "theories"
                 sources = []
@@ -663,7 +663,7 @@ class ProjectPipeline:
         self, project: Project, overrides: dict[Path, str]
     ) -> tuple[bool, str]:
         try:
-            with tempfile.TemporaryDirectory(prefix="declassicalizer-auto-", dir=self.run_root) as tmp:
+            with tempfile.TemporaryDirectory(prefix="declassica-auto-", dir=self.run_root) as tmp:
                 root = Path(tmp).resolve() / "theories"
                 sources = []
                 for project_file in project.files:

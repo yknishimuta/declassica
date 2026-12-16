@@ -3,8 +3,8 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "declassicalizer"
-version = "0.2.0a1"
+name = "declassica"
+version = "0.2.0a2"
 description = "Research prototype for checked Rocq proof transformations"
 readme = "README.md"
 authors = [{name = "Yuki Nishimuta"}]
@@ -13,8 +13,11 @@ license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = []
 
+[project.urls]
+Repository = "https://github.com/yknishimuta/declassica"
+
 [project.scripts]
-declassicalizer = "declassicalizer.cli:main"
+declassica = "declassica.cli:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}

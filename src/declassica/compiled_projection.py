@@ -114,7 +114,7 @@ def verify(fixture: Path, output: Path, toolchain: Toolchain) -> dict:
     inspections = {}
     inputs = {}
     # The classical artifacts live only in this disposable source environment.
-    with tempfile.TemporaryDirectory(prefix="declassicalizer-source-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="declassica-source-") as tmp:
         root = Path(tmp)
         ext = ((toolchain.stdlib, "Stdlib"),)
         for (module, name), qualified, expected_type in zip(

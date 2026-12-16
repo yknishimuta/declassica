@@ -24,7 +24,7 @@ def attempt_natural_reproof(
     original = source.read_text()
 
     def validate(candidate: str) -> tuple[bool, str]:
-        with tempfile.TemporaryDirectory(prefix="declassicalizer-natural-") as tmp:
+        with tempfile.TemporaryDirectory(prefix="declassica-natural-") as tmp:
             root = Path(tmp)
             candidate_path = root / source.name
             candidate_path.write_text(candidate)
@@ -119,7 +119,7 @@ def attempt_topology_diagonalization(
     started = time.monotonic()
     output.mkdir(parents=True, exist_ok=True)
 
-    with tempfile.TemporaryDirectory(prefix="declassicalizer-topology-baseline-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="declassica-topology-baseline-") as tmp:
         baseline = Path(tmp) / "theories"
         shutil.copytree(source_root, baseline)
         baseline_ok, baseline_reason = _compile_recursive(adapter, baseline, logical, ordered)
