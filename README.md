@@ -1,10 +1,8 @@
 # Declassica
 
-*Formerly known as Declassicalizer.*
-
 ## Automated transformation of classical mathematical libraries into constructive ones.
 
-[![Alpha.1 DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25242673.svg)](https://doi.org/10.5281/zenodo.25242673)　[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25284732.svg)](https://doi.org/10.5281/zenodo.25284732)　[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 Declassica is a tool for analyzing axiom dependencies in Rocq (formerly Coq) libraries and automatically transforming proofs that rely on classical principles, such as the law of excluded middle and double-negation elimination, into constructive proofs whenever its transformation strategies succeed.
 
@@ -85,6 +83,36 @@ python3 -m venv .venv
 [Capabilities and limitations](docs/release/scope.md) ·
 [Third-party notices and licensing status](docs/release/third-party.md) ·
 [Contributing](CONTRIBUTING.md)
+
+# Quick Start
+
+Declassica takes an existing Rocq library, attempts to eliminate classical axiom dependencies, and generates a verified version of the library while preserving its public interface.
+
+1. List available cases
+
+declassica cases
+
+2. Transform a proof
+
+The following example removes an artificially introduced excluded-middle dependency from the Rocq standard library's DecBool module.
+
+declassica corpus \
+  --source stdlib \
+  --archive /path/to/stdlib.tar.gz \
+  --prepare-decbool
+
+declassica run \
+  --case stdlib-decbool-redundant-em \
+  --strategy redundant-em \
+  --output runs/decbool
+
+3. Inspect the verification result
+
+declassica receipt runs/decbool/publication/current/receipt.json
+
+A VERIFIED result indicates that the generated library has satisfied all required acceptance gates, including proof checking, axiom dependency auditing, interface preservation, and downstream client verification.
+
+The generated library can then be used in ordinary Rocq developments without invoking Declassica itself.
 
 ## AI-Assisted Development
 

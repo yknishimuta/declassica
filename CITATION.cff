@@ -11,11 +11,11 @@ license: MIT
 abstract: "A research tool for automated constructivization and validated regeneration of Rocq proof libraries while preserving theorem statements and public interfaces."
 references:
   - type: software
-    title: Declassicalizer
+    title: Declassica
     authors:
       - family-names: Nishimuta
         given-names: Yuki
-    version: 0.2.0-alpha.1
-    date-released: 2026-12-15
-    doi: 10.5281/zenodo.25242673
-    repository-code: "https://github.com/yknishimuta/declassicalizer"
+    version: 0.2.0-alpha.2
+    date-released: 2026-12-16
+    doi: 10.5281/zenodo.25284732
+    repository-code: "https://github.com/yknishimuta/declassica"
