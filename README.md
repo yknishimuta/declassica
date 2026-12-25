@@ -56,29 +56,6 @@ Both examples have been verified through compilation, axiom dependency auditing,
 
 See [Examples and reproduction instructions](examples/) for proof code, transformation results, and reproduction procedures.
 
-## Release scope
-
-The `v0.2.0-alpha.3` release retains the seven-gate
-`NATIVE_CIC_STRICT` path. Rocq 9.2 matched 63/63 fixed fixture outcomes in
-its formal regression. The Rocq 9.3 strict path matched 60/63; its two
-index-policy refusals and blocked downstream client remain unchanged.
-The separate `NATIVE_CIC_PINNED_BASIS_93_V4` profile accepts only the three
-reviewed probes under the identified Rocq 9.3 V4 foundation and external
-trust anchor.
-
-An explicit opt-in `SELECTIVE_LOCAL_VERIFIED` path covers only Rocq 9.2,
-the certified Sets foundation, `sincl_add_x`, `card_Add_gen`, and three fixed
-clients. Its checker and receipt recheck the generated kernel objects. Both
-fixed profiles require the companion source archive, a separately installed
-pinned Rocq environment, and an externally trusted release anchor. Unknown
-natural proofs, arbitrary libraries, and Rocq 9.3 MathComp core are outside
-the demonstrated scope. Same-UID intentional concurrent replacement (S02)
-remains outside the standard local trust model; enhanced isolation is pending.
-
-See [capabilities and limitations](docs/release/scope.md),
-[installation](docs/release/install.md), and
-[verification](docs/release/verification.md).
-
 ## Quick Start
 
 Use Python 3.11 or later. The release has a wheel and a matching
