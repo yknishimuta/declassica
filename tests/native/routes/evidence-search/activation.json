@@ -1,0 +1,39 @@
+{
+  "schema_version": 2,
+  "case_id": "native-evidence-search-test",
+  "classification": "artificial_classical_dependency",
+  "track": "native",
+  "mode": "SAME_STATEMENT",
+  "contract_mode": "full_contract",
+  "logical_root": "B37Evidence",
+  "source_root": "tests/native/routes/evidence-search/input",
+  "profile": "NATIVE_CIC_STRICT",
+  "native_baseline_preloads": [
+    "Stdlib.Logic.Classical_Prop"
+  ],
+  "external_dependencies": [
+    {
+      "kind": "filtered_toolchain_stdlib",
+      "excluded_modules": [
+        "Stdlib.Logic.Classical_Prop"
+      ]
+    }
+  ],
+  "classical_audit_declarations": [
+    "B37Evidence.Producer.subject"
+  ],
+  "files": [
+    {
+      "path": "Producer.v",
+      "logical_module": "B37Evidence.Producer",
+      "sha256": "f189f418c481a44aa7571107ca9f832571a34c8c711eb6b72cf2b6944381d4ed"
+    }
+  ],
+  "clients": [
+    {
+      "path": "tests/native/routes/evidence-search/Client.v",
+      "logical_module": "Client.Client",
+      "sha256": "4bc55eeb4f1772e311a852fd5e653a955cce7614afab600bd19973ac8bd0c46d"
+    }
+  ]
+}

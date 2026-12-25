@@ -213,6 +213,57 @@ def validate_file_hashes(root: Path, expected: Mapping[str, str]) -> None:
         raise FinalizationError(f"generated file hash mismatch: {wrong}")
 
 
+def _validate_native_evidence(manifest: GenerationManifest, evidence: Mapping | None, root: Path) -> None:
+    """Bind native acceptance to the same generation as the seven host gates."""
+    if "native_codec" not in manifest.checker:
+        return
+    if not isinstance(evidence, Mapping):
+        raise FinalizationError("native generation requires host acceptance evidence")
+    gates = evidence.get("gates")
+    gate_names = {"G-TYPE", "G-ASSUMPTIONS", "G-COMPLETE", "G-REPLAY",
+                  "G-COVERAGE", "G-CLOSURE", "G-COMPUTATION"}
+    if (not isinstance(gates, Mapping) or gates.keys() != gate_names
+            or any(not isinstance(gate, Mapping) or gate.get("status") != "PASS"
+                   for gate in gates.values())):
+        raise FinalizationError("native publication requires all seven passing gates")
+    native = evidence.get("native")
+    readback = manifest.generated.get("native-readback.json")
+    closure = manifest.generated.get("native-closure.json")
+    if (not isinstance(native, Mapping) or not readback or not closure
+            or native.get("sha256") != readback
+            or gates["G-TYPE"].get("native_evidence_sha256") != readback
+            or gates["G-CLOSURE"].get("native_evidence_sha256") != closure):
+        raise FinalizationError("native readback and closure must be bound to the same generation")
+    if _digest(gates) != manifest.checker.get("native_gates_sha256"):
+        raise FinalizationError("native gate digest differs")
+    readback_report = json.loads((root / "native-readback.json").read_text())
+    if readback_report.get("codec") != manifest.checker["native_codec"]:
+        raise FinalizationError("native readback codec differs from generation")
+    declarations = readback_report["declarations"]
+    count = len(declarations)
+    if (not count or count != native.get("declarations")
+            or count != gates["G-ASSUMPTIONS"].get("native_audited_declarations")
+            or count != gates["G-COVERAGE"].get("declarations")):
+        raise FinalizationError("native declaration inventory differs")
+    clients = {module.rsplit(".", 1)[-1]: sha for module, sha in manifest.clients.items()}
+    if not clients or len(clients) != len(manifest.clients) or any(
+        manifest.generated.get(f"client/{name}.v") != sha for name, sha in clients.items()
+    ):
+        raise FinalizationError("native client source inventory differs")
+    client_outputs = {f"{name}.v": manifest.generated.get(f"client/{name}.vo") for name in clients}
+    if None in client_outputs.values() or gates["G-REPLAY"].get("client_vo_sha256") != client_outputs:
+        raise FinalizationError("native client compiled artifacts differ")
+    loaded = json.loads((root / "native-closure.json").read_text())["actual_artifacts"]
+    expected_target_objects = {f"target/{name}": sha for name, sha in manifest.generated.items()
+                               if name.endswith(".vo")}
+    if (loaded != gates["G-CLOSURE"].get("actual_artifacts")
+            or {name: sha for name, sha in loaded.items() if name.startswith("target/")}
+            != expected_target_objects
+            or any(manifest.dependencies.get(name) != sha for name, sha in loaded.items()
+                   if not name.startswith("target/"))):
+        raise FinalizationError("native closure artifacts differ")
+
+
 def load_verified_receipt(path: Path) -> GenerationManifest:
     value = json.loads(path.read_text(encoding="utf-8"))
     claimed = value.pop("receipt_sha256", None)
@@ -225,6 +276,7 @@ def load_verified_receipt(path: Path) -> GenerationManifest:
     if not accepted.is_dir():
         raise FinalizationError("verified receipt has no co-published accepted tree")
     validate_file_hashes(accepted, manifest.generated)
+    _validate_native_evidence(manifest, value.get("evidence"), accepted)
     return manifest
 
 
@@ -261,6 +313,7 @@ def atomic_publish(
     if not candidate.is_dir():
         raise FinalizationError(f"candidate directory is missing: {candidate}")
     validate_file_hashes(candidate, manifest.generated)
+    _validate_native_evidence(manifest, evidence, candidate)
     output_root.mkdir(parents=True, exist_ok=True)
     generations = output_root / "generations"
     generations.mkdir(exist_ok=True)

@@ -1,0 +1,46 @@
+{
+  "schema_version": 2,
+  "case_id": "native-typed-stable-case-test",
+  "classification": "artificial_classical_dependency",
+  "track": "native",
+  "mode": "SAME_STATEMENT",
+  "contract_mode": "full_contract",
+  "logical_root": "B37StableCase",
+  "source_root": "tests/native/routes/stable-case/input",
+  "profile": "NATIVE_CIC_STRICT",
+  "native_baseline_preloads": [
+    "Stdlib.Logic.Classical_Prop"
+  ],
+  "external_dependencies": [
+    {
+      "kind": "filtered_toolchain_stdlib",
+      "excluded_modules": [
+        "Stdlib.Logic.Classical_Prop"
+      ]
+    }
+  ],
+  "classical_audit_declarations": [
+    "B37StableCase.Producer.subject",
+    "B37StableCase.Consumers.first",
+    "B37StableCase.Consumers.second"
+  ],
+  "files": [
+    {
+      "path": "Producer.v",
+      "logical_module": "B37StableCase.Producer",
+      "sha256": "4ccfeebadaa833f1cac85d82d018d46cac0657993310280e76fe488d2da39601"
+    },
+    {
+      "path": "Consumers.v",
+      "logical_module": "B37StableCase.Consumers",
+      "sha256": "f23be837c12b3655592238d979964b5377d1b43720973d0c3fd100860a9b3bc3"
+    }
+  ],
+  "clients": [
+    {
+      "path": "tests/native/routes/stable-case/Client.v",
+      "sha256": "2197db225ce5ddb5ab41abe34ce589c787bafa6f578dbbd5c75b9f7a82e7804c",
+      "logical_module": "Client.Client"
+    }
+  ]
+}

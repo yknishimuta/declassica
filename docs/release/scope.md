@@ -1,26 +1,30 @@
-# Release scope
+# alpha.3 scope
 
-| Workflow | Supported scope |
+The `v0.2.0-alpha.3` release retains the published alpha.2 fixed examples
+and adds the following explicitly selected routes. Each result belongs to its
+own contract, environment lock, generation, and receipt.
+
+| Route | Demonstrated scope |
 | --- | --- |
-| Same-statement constructivization | Fixed DecBool mutation, mixed-strategy project, and the fixed natural Topology target. |
-| Constructive regeneration | Frozen stdpp and MathComp boot evaluation plans. |
-| Evaluation and evidence | Catalog, receipt checks, dependency comparisons and JSON/CSV ledger. |
-| Write isolation | Run-owned build inputs and outputs, with optional macOS subprocess write isolation. |
+| `NATIVE_CIC_STRICT` | Fixed Rocq 9.2 suite: 63/63 expected outcomes; Rocq 9.3 suite: 60/63, with the historical two index-policy refusals and blocked client. The seven gates are unchanged. |
+| `NATIVE_CIC_PINNED_BASIS_93_V4` | Only the fixed Rocq 9.3 V4 foundation, five certified basis declarations, and CardinalProbe, TypedProbe, OpaqueClient. This is a separate profile, selected explicitly. |
+| `SELECTIVE_LOCAL_VERIFIED` | Only the fixed Rocq 9.2 Sets basis, `sincl_add_x`, `card_Add_gen`, their constructive partial library, and three fixed clients. The output namespace and generation are recorded in the dedicated receipt. |
+| Fixed evaluation plans | DecBool and fixed native examples; Rocq 9.2 stdpp and MathComp boot HB preservation. Rocq 9.3 MathComp core is `UNSUPPORTED` at its preflight. |
 
-Topology compiles the twenty fixed source modules needed for
-`Diagonalization.v` and restores its public universe constraints during
-generation. The input archive and outputs are stored separately from the
-distribution.
+The fixed profile commands require a matching companion source archive, a
+separately installed Rocq environment, and an external release trust anchor.
+The wheel carries only reviewed fixed data, checker code, and no Rocq `.vo`.
+The CLI reads actual kernel objects, loaded artifacts, types, universes,
+opaque bodies, dependency closure, axioms, and fixed client bindings.
 
-The production evidence ceiling is `BRIDGE_CHECKED`. Native nonderivability
-and production infeasibility decisions remain research work. Rocq validation
-uses the normal kernel, checks transitive assumptions, and replays the fixed
-clients.
+These fixed results do not establish conversion of unknown natural proofs,
+arbitrary external libraries, or every Rocq 9.3 installation. The selective
+receipt covers selected declarations and clients, not the original entire
+library. The standard local model trusts the OS and same-user processes; an
+intentional concurrent same-UID replacement (S02) is outside that guarantee.
+Enhanced isolation remains a separate obligation.
 
-The source release contains first-party code, portability recipes, selected
-contracts, and public documentation. Inputs are acquired separately. Accepted
-trees, local locks, compiled objects, internal evidence, and research history
-stay outside the distribution.
-
-See the [verification record](verification.md) and the
-[installation guide](install.md).
+The distribution excludes old research records, raw logs, generated proof
+candidates, old receipts, and Rocq installations. See the
+[installation guide](install.md), [verification record](verification.md), and
+[third-party notices](third-party.md).

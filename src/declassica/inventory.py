@@ -166,6 +166,37 @@ def _binder_names(body: str) -> tuple[str, ...]:
     return tuple(names)
 
 
+def _top_level_assignment(text: str) -> bool | None:
+    """Find a declaration body :=, ignoring nested Ltac/type expressions.
+
+    An unbalanced fragment is inconclusive; the later AST/inventory check must
+    reject it rather than treating it as a proof header.
+    """
+    stack: list[str] = []
+    quoted = False
+    escaped = False
+    closing = {"(": ")", "[": "]", "{": "}"}
+    for index, char in enumerate(text):
+        if quoted:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                quoted = False
+            continue
+        if char == '"':
+            quoted = True
+        elif char in closing:
+            stack.append(closing[char])
+        elif char in ")]}":
+            if not stack or stack.pop() != char:
+                return None
+        elif char == ":" and text[index:index + 2] == ":=" and not stack:
+            return True
+    return None if quoted or stack else False
+
+
 def inventory_source(path: Path, logical_module: str) -> SourceInventory:
     text = path.read_text()
     clean = _without_comments(text)
@@ -256,7 +287,17 @@ def inventory_source(path: Path, logical_module: str) -> SourceInventory:
             next_command = re.search(r"\b(Qed|Defined|Admitted|Abort)\s*\.", tail)
             opacity = "transparent"
             declaration_end = line_end
-            if kind in {
+            # A Definition with a ProveBody is a proof declaration. The AST
+            # span and the actual kernel object are checked separately before
+            # native materialization; this scanner only supplies an inventory
+            # boundary to compare against them. An inline := body remains a
+            # transparent definition even when a later proof has a Qed.
+            proof_definition = (
+                kind == "Definition"
+                and proof_start is not None
+                and _top_level_assignment(tail[: proof_start.start()]) is False
+            )
+            if proof_definition or kind in {
                 "Theorem",
                 "Lemma",
                 "Fact",
@@ -265,7 +306,9 @@ def inventory_source(path: Path, logical_module: str) -> SourceInventory:
                 "Proposition",
                 "Example",
             }:
-                if next_command:
+                if next_command and (
+                    not proof_definition or next_command.start() > proof_start.start()
+                ):
                     closing = next_command.group(1)
                     opacity = "opaque" if closing == "Qed" else "transparent"
                     declaration_end = offset + next_command.end()

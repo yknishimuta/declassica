@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "Cite this software and the exact version or commit used."
 title: Declassica
 type: software
-version: 0.2.0-alpha.2
+version: 0.2.0-alpha.3
 authors:
   - family-names: Nishimuta
     given-names: Yuki

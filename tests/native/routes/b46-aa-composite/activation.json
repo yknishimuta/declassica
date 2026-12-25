@@ -1,0 +1,45 @@
+{
+  "schema_version": 2,
+  "case_id": "native-typed-b46-aa-composite-test",
+  "classification": "artificial_classical_dependency",
+  "track": "native",
+  "mode": "SAME_STATEMENT",
+  "contract_mode": "full_contract",
+  "logical_root": "B46AACase",
+  "source_root": "tests/native/routes/b46-aa-composite/input",
+  "profile": "NATIVE_CIC_STRICT",
+  "native_baseline_preloads": [
+    "Stdlib.Logic.Classical_Prop"
+  ],
+  "external_dependencies": [
+    {
+      "kind": "filtered_toolchain_stdlib",
+      "excluded_modules": [
+        "Stdlib.Logic.Classical_Prop"
+      ]
+    }
+  ],
+  "classical_audit_declarations": [
+    "B46AACase.Producer.subject",
+    "B46AACase.Consumers.relay"
+  ],
+  "files": [
+    {
+      "path": "Producer.v",
+      "logical_module": "B46AACase.Producer",
+      "sha256": "b3c3332dd2755f3005342eb65d2c244fd40f66afbca2219ca6cbe7a34e67faae"
+    },
+    {
+      "path": "Consumers.v",
+      "logical_module": "B46AACase.Consumers",
+      "sha256": "557a1b46b25f9e9c498a8aaab57ce487f3b242024bc01da2dc7e2da68afd9c9b"
+    }
+  ],
+  "clients": [
+    {
+      "path": "tests/native/routes/b46-aa-composite/Client.v",
+      "logical_module": "Client.Client",
+      "sha256": "508d8b99601cb8d796bd68aadddef63a17b31695618e33b24c5c9ea2c58f3a71"
+    }
+  ]
+}

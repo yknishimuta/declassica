@@ -1,0 +1,19 @@
+{
+  "schema_version": 2,
+  "case_id": "native-typed-transport-test",
+  "required_declaration_count": 3,
+  "required_setting_count": 3,
+  "allowed_global_assumptions": [],
+  "native_ambient_axioms": [
+    "Stdlib.Sets.Ensembles.Extensionality_Ensembles"
+  ],
+  "native_pinned_index_policy": [
+    "Corelib.Init.Datatypes.eq_true",
+    "Corelib.Init.Logic.eq",
+    "Stdlib.Sets.Ensembles.Empty_set",
+    "Stdlib.Sets.Ensembles.Singleton"
+  ],
+  "computation_obligations": [
+    "fixed client uses the same opaque downstream proof"
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "schema_version": 2,
+  "case_id": "b34-bridge",
+  "classification": "artificial_classical_dependency",
+  "track": "native",
+  "mode": "SAME_STATEMENT",
+  "contract_mode": "full_contract",
+  "logical_root": "B34Bridge",
+  "source_root": "tests/native/routes/bridge/input",
+  "profile": "NATIVE_CIC_STRICT",
+  "native_baseline_preloads": [
+    "Stdlib.Logic.Classical_Prop"
+  ],
+  "external_dependencies": [
+    {
+      "kind": "filtered_toolchain_stdlib",
+      "excluded_modules": [
+        "Stdlib.Logic.Classical_Prop"
+      ]
+    }
+  ],
+  "classical_audit_declarations": [
+    "B34Bridge.Example.subject",
+    "B34Bridge.Downstream.follower"
+  ],
+  "files": [
+    {
+      "path": "Downstream.v",
+      "logical_module": "B34Bridge.Downstream",
+      "sha256": "5e05d7d397c9bed7b05171cb5b9a230a543ad749ec5b91a2d42bd1f85d738676"
+    },
+    {
+      "path": "Example.v",
+      "logical_module": "B34Bridge.Example",
+      "sha256": "ceda60fe664f5bf2a92254b3fdf43bc70b639d9d39f6f4880d3b24f8c19da2d7"
+    }
+  ],
+  "clients": [
+    {
+      "path": "tests/native/routes/bridge/Client.v",
+      "logical_module": "Client.Client",
+      "sha256": "63482f3ee530b672824780ed035699ec21f2649295976b988c4fa915d3b80bc8"
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "schema_version": 2,
+  "case_id": "native-typed-case-let-test",
+  "classification": "artificial_classical_dependency",
+  "track": "native",
+  "mode": "SAME_STATEMENT",
+  "contract_mode": "full_contract",
+  "logical_root": "B36CaseLet",
+  "source_root": "tests/native/routes/case-let/input",
+  "profile": "NATIVE_CIC_STRICT",
+  "native_baseline_preloads": [
+    "Stdlib.Logic.Classical_Prop"
+  ],
+  "external_dependencies": [
+    {
+      "kind": "filtered_toolchain_stdlib",
+      "excluded_modules": [
+        "Stdlib.Logic.Classical_Prop"
+      ]
+    }
+  ],
+  "classical_audit_declarations": [
+    "B36CaseLet.Example.mixed_forward",
+    "B36CaseLet.Consumer.follower",
+    "B36CaseLet.Consumer.preserved_truth"
+  ],
+  "files": [
+    {
+      "path": "Example.v",
+      "logical_module": "B36CaseLet.Example",
+      "sha256": "0ee05a2f53f9b6b6f4b1f734a8e585773818faa3d35fa77ef4678a0b26ddba79"
+    },
+    {
+      "path": "Consumer.v",
+      "logical_module": "B36CaseLet.Consumer",
+      "sha256": "a4c20a02d7ea98a256da55edf40fdfff608cef4985d0ad77466593c35c5856e5"
+    }
+  ],
+  "clients": [
+    {
+      "path": "tests/native/routes/case-let/client.v",
+      "sha256": "d3015172d62a9f17f25f9c0d0b55872dc1d03eb5b62def377fab977671c321d1",
+      "logical_module": "Client.client"
+    }
+  ]
+}

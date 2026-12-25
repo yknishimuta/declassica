@@ -1,0 +1,9 @@
+{
+  "schema_version": 2,
+  "case_id": "b57-sincl-add-x-natural-development",
+  "required_declaration_count": 18,
+  "required_setting_count": 17,
+  "allowed_global_assumptions": [],
+  "native_ambient_axioms": ["Stdlib.Sets.Ensembles.Extensionality_Ensembles"],
+  "computation_obligations": ["fixed client uses the original fully qualified name"]
+}

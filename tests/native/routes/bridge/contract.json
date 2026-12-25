@@ -1,0 +1,10 @@
+{
+  "schema_version": 2,
+  "case_id": "b34-bridge",
+  "required_declaration_count": 2,
+  "required_setting_count": 3,
+  "allowed_global_assumptions": [],
+  "computation_obligations": [
+    "fixed client uses the actual same-name downstream proof"
+  ]
+}

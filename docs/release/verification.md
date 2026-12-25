@@ -1,23 +1,26 @@
-# Verification
+# Verification for alpha.3
 
-The release scope uses normal Rocq builds, the seven acceptance gates,
-and the fixed clients. The verification record accompanying the distribution
-identifies the tested commit and distinguishes new runs from historical
-receipts. Verify the distribution using `sha256sum -c SHA256SUMS` or
-`shasum -a 256 -c SHA256SUMS` in the distribution directory.
+The formal B34-G-R3 ledger records the fixed implementation, contracts,
+environment locks, and expected outcomes. The Rocq 9.2 strict fixture matrix
+matched 63/63 outcomes. The Rocq 9.3 strict matrix matched 60/63; two
+index-policy refusals and their blocked client are retained. The separate
+fixed V4 basis profile checked three named probes, and the fixed Rocq 9.2
+selective Sets route checked two selected declarations and three clients.
+These results are recorded separately rather than added to a strict pass
+count. The 9.2 MathComp boot HB route, 9.3 mixed-auto and Topology routes,
+and DecBool Quick Start had fixed-scope `VERIFIED` results. Rocq 9.3
+MathComp core stopped at its declared `UNSUPPORTED` preflight.
 
-The fixed representative cases are DecBool, the five-file mixed project, and
-the Topology target with its twenty-file source closure. Run them using the
-[installation and reproduction guide](install.md). Use a new run directory for
-each invocation and inspect the published receipt.
+The release has new externally pinned profile checkers and fixed
+product data. Before running either fixed profile, verify the release
+manifest, wheel or source distribution, companion source archive, and
+external trust anchor against independently supplied SHA-256 values. The
+profile checkers compare fixed sources and toolchains with actual kernel
+objects and loaded artifact closures. Rechecking a saved receipt runs the
+checker again against live artifacts. A receipt is evidence for its exact
+recorded generation, not for an entire library or an artifact later changed.
 
-Historical compatible-environment runs verified stdpp 1.13.0 (55 files,
-6 clients) and MathComp 2.6.0 boot (25 files, 2 clients) in Rocq 9.2.0.
-They used the same fixed package scope and source bytes. Those receipts bind
-their original source catalog, profile registry, checker, and environment.
-The release archive carries the fixed plans and package metadata. Use a
-separately attested Rocq 9.2 lock and the `fixed-eval` command for a new package
-generation. A new run is required to issue a receipt for the release bindings.
-
-The release does not bundle a Rocq installation, upstream sources, or old
-proof artifacts.
+The distribution excludes the Rocq toolchains, upstream source archives,
+compiled objects, internal evidence, and old receipts. The standard local
+route trusts the OS and same-user processes; enhanced OS isolation and S02
+remain separate obligations. See [scope](scope.md) and [installation](install.md).

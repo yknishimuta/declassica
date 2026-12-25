@@ -1,0 +1,43 @@
+{
+  "schema_version": 2,
+  "case_id": "b40-dependency-local",
+  "classification": "synthetic_development_control",
+  "track": "native",
+  "mode": "SAME_STATEMENT",
+  "contract_mode": "full_contract",
+  "logical_root": "B40Dependency",
+  "source_root": "tests/native/routes/b40-dependency/input",
+  "profile": "NATIVE_CIC_STRICT",
+  "native_baseline_preloads": ["Stdlib.Logic.Classical_Prop"],
+  "external_dependencies": [
+    {
+      "kind": "filtered_toolchain_stdlib",
+      "excluded_modules": ["Stdlib.Logic.Classical_Prop"]
+    }
+  ],
+  "classical_audit_declarations": ["B40Dependency.Base.subject"],
+  "files": [
+    {
+      "path": "Base.v",
+      "logical_module": "B40Dependency.Base",
+      "sha256": "dd9d5acb499d2a1b6add4ada88cc7fbab2f34606d88ceee4ee309d49078c91d7"
+    },
+    {
+      "path": "First.v",
+      "logical_module": "B40Dependency.First",
+      "sha256": "a39f6f215f7e372537dd8f1d47c3d4af8ea04a0f69ab1388cde28e62e7c2ac39"
+    },
+    {
+      "path": "Second.v",
+      "logical_module": "B40Dependency.Second",
+      "sha256": "6124e60b99e9ff0b21fb46e5c94d1504d50cdcc40de23d149f510c5abb5d671c"
+    }
+  ],
+  "clients": [
+    {
+      "path": "tests/native/routes/b40-dependency/Client.v",
+      "sha256": "9e75bef1439e2147b78534d6fa57ecfa6af390c08190c509aa6b487ec8a8ea1c",
+      "logical_module": "Client.Client"
+    }
+  ]
+}

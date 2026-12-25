@@ -5,7 +5,10 @@ First-party files are licensed under MIT. See [LICENSE](../../LICENSE) and the
 notices.
 
 Fixed input archives, Rocq and its plugins, installed libraries, and compiled
-objects are acquired separately. The source registry lists exact upstream
+objects are acquired separately. The companion archive includes a
+reviewed copy of the LGPL-2.1-only Stdlib `Powerset_Classical_facts.v` source
+and its license notice; the installed Stdlib and generated `.vo` files remain
+external. The release data ledger records each bundled fixed input and hash. The source registry lists exact upstream
 revisions, archive digests, and notice locations. Source regeneration works
 with upstream files, including the DecBool mutation materialized from Stdlib
 and the Topology target. Preserve upstream notices and follow their license

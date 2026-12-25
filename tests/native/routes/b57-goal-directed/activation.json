@@ -1,0 +1,38 @@
+{
+  "schema_version": 2,
+  "case_id": "native-typed-b57-goal-directed-test",
+  "classification": "artificial_classical_dependency",
+  "track": "native",
+  "mode": "SAME_STATEMENT",
+  "contract_mode": "full_contract",
+  "logical_root": "B57Case",
+  "source_root": "tests/native/routes/b57-goal-directed/input",
+  "profile": "NATIVE_CIC_STRICT",
+  "native_baseline_preloads": ["Stdlib.Sets.Classical_sets"],
+  "external_dependencies": [
+    {
+      "kind": "filtered_toolchain_stdlib",
+      "excluded_modules": ["Stdlib.Sets.Classical_sets", "Stdlib.Logic.Classical_Prop"]
+    }
+  ],
+  "classical_audit_declarations": ["B57Case.Producer.subject", "B57Case.Consumers.relay"],
+  "files": [
+    {
+      "path": "Producer.v",
+      "logical_module": "B57Case.Producer",
+      "sha256": "e0bb1017517c5f46c0a60213b2f8d33fbf70d2e9c7c3ff2ebff00e6d5a7d47b7"
+    },
+    {
+      "path": "Consumers.v",
+      "logical_module": "B57Case.Consumers",
+      "sha256": "c1e773277e206bf896fd41d99880a08c6935d03badc3f07c5efb3980df8937fc"
+    }
+  ],
+  "clients": [
+    {
+      "path": "tests/native/routes/b57-goal-directed/Client.v",
+      "logical_module": "Client.Client",
+      "sha256": "418ab6dd09e6207ea30f1adab5d20109e5923b92c7777760fee389502f5f1e86"
+    }
+  ]
+}

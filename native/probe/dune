@@ -1,0 +1,6 @@
+(library
+ (name declassica_probe)
+ (public_name declassica_probe.plugin)
+ (modules probe assumptions_api)
+ (flags (:standard -rectypes))
+ (libraries rocq-runtime.plugins.ltac2))

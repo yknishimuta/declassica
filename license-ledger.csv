@@ -1,5 +1,5 @@
 component,use,bundled,version_or_commit,license,notice
-Declassica first-party material,Source and wheel,yes,v0.2.0-alpha.2,MIT,LICENSE
+Declassica first-party material,Source and wheel,yes,v0.2.0-alpha.3,MIT,LICENSE
 stdlib,Fixed evaluation input and separately installed Rocq library,no,8dd155bc10529814202f8f4c643e5ae6c2c88fa6,LGPL-2.1-only,https://github.com/rocq-prover/stdlib/blob/8dd155bc10529814202f8f4c643e5ae6c2c88fa6/LICENSE
 mathcomp,Fixed MathComp boot evaluation input,no,7cde45afa55ead3410e17081d9ab4bdd53def3e7,CECILL-B,https://github.com/math-comp/math-comp/blob/7cde45afa55ead3410e17081d9ab4bdd53def3e7/LICENCE
 stdpp,Fixed external evaluation input,no,c844713f8faa5dce80f131eace5418e092880971,BSD-3-Clause,https://github.com/rocq-iris/stdpp/blob/c844713f8faa5dce80f131eace5418e092880971/LICENSE
@@ -10,3 +10,11 @@ Rocq-Elpi,Separately installed toolchain,no,See toolchain recipes,LGPL-2.1-or-la
 Elpi,Separately installed toolchain,no,See toolchain recipes,LGPL-2.1-or-later,https://github.com/LPCIC/elpi
 ExtLib,Fixed Data/Fin.v downstream example input,no,dd32f1c56f41d699ed2ffd4193a876c87fc44926,BSD-2-Clause,https://github.com/rocq-community/coq-ext-lib/blob/dd32f1c56f41d699ed2ffd4193a876c87fc44926/LICENSE
 Downstream examples,First-party clients scripts and documentation,yes,Next source update,MIT,LICENSE
+Native research engine,B21–B31 first-party Rocq engine,source,2026-12-18 handoff,MIT,LICENSE and native/source-provenance.csv
+Native research plugins,B22 first-party native and assumption bridges,source,2026-12-18 handoff,MIT,LICENSE and native/source-provenance.csv
+Native research tests,B31 fixtures and test-only dependencies,no,2026-12-18 handoff,MIT,LICENSE and native/source-provenance.csv
+B36 case and local-definition regression,First-party synthetic fixture derived from tests/native/transport,source,B36,MIT,LICENSE
+B37 dependency discovery and stable case reconstruction,First-party kernel observer and synthetic project fixture,source,B37,MIT,LICENSE
+B37-R evidence obligations and search,First-party Rocq search rules formalization and synthetic fixture,source,B37-R1–R4,MIT,LICENSE
+Rocq Stdlib Powerset_Classical_facts.v,Reviewed B57 fixed source in companion archive,yes,Rocq 9.2.0 fixed source SHA-256 e7948089678677bda4922da5afc690de62ba55c8fe5d2995682646e3245c20e2,LGPL-2.1-only,src/declassica/data/release_sets92/licenses/ROCQ-STDLIB-LGPL-2.1.txt
+Portable fixed profile data,Reviewed first-party templates and basis capture in source and wheel,yes,REL-01R source commit recorded in companion SNAPSHOT.json,MIT,LICENSE and docs/release/alpha3-fixed-data-ledger.csv

@@ -2,11 +2,11 @@
 
 ## Automated transformation of classical mathematical libraries into constructive ones.
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25284732.svg)](https://doi.org/10.5281/zenodo.25284732)　[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25242672.svg)](https://doi.org/10.5281/zenodo.25242672)　[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 Declassica is a tool for analyzing axiom dependencies in Rocq (formerly Coq) libraries and automatically transforming proofs that rely on classical principles, such as the law of excluded middle and double-negation elimination, into constructive proofs whenever its transformation strategies succeed.
 
-Its goal is to make existing mathematical libraries reusable within constructive mathematics and intuitionistic logic by reducing their axiom dependencies while preserving theorem statements and public interfaces.
+Its goal is to make existing mathematical libraries reusable within constructive mathematics and intuitionistic logic by reducing their axiom dependencies while preserving theorem statements and public interfaces whenever possible.
 
 The generated proofs and libraries are rechecked by Rocq.
 
@@ -58,61 +58,105 @@ See [Examples and reproduction instructions](examples/) for proof code, transfor
 
 ## Release scope
 
-`v0.2.0-alpha.2` covers native Rocq statement-preserving transformations,
-including the fixed DecBool, mixed-strategy, and natural Topology examples,
-and constructive regeneration of the fixed stdpp and MathComp boot scopes.
-Typed proof-term transformation and CLL/ILL translation remain research
-directions. The highest obstruction evidence level is `BRIDGE_CHECKED`.
+The `v0.2.0-alpha.3` release retains the seven-gate
+`NATIVE_CIC_STRICT` path. Rocq 9.2 matched 63/63 fixed fixture outcomes in
+its formal regression. The Rocq 9.3 strict path matched 60/63; its two
+index-policy refusals and blocked downstream client remain unchanged.
+The separate `NATIVE_CIC_PINNED_BASIS_93_V4` profile accepts only the three
+reviewed probes under the identified Rocq 9.3 V4 foundation and external
+trust anchor.
 
-## Installation
+An explicit opt-in `SELECTIVE_LOCAL_VERIFIED` path covers only Rocq 9.2,
+the certified Sets foundation, `sincl_add_x`, `card_Add_gen`, and three fixed
+clients. Its checker and receipt recheck the generated kernel objects. Both
+fixed profiles require the companion source archive, a separately installed
+pinned Rocq environment, and an externally trusted release anchor. Unknown
+natural proofs, arbitrary libraries, and Rocq 9.3 MathComp core are outside
+the demonstrated scope. Same-UID intentional concurrent replacement (S02)
+remains outside the standard local trust model; enhanced isolation is pending.
 
-Install with Python 3.11 or later in a virtual environment. The Python runtime has
-no third-party dependencies. Prepare the toolchain lock and fixed sources using
-the [installation guide](docs/release/install.md), then run a case in an unused output directory.
+See [capabilities and limitations](docs/release/scope.md),
+[installation](docs/release/install.md), and
+[verification](docs/release/verification.md).
+
+## Quick Start
+
+Use Python 3.11 or later. The release has a wheel and a matching
+companion source archive. Verify their hashes against the external release
+manifest before installing. Extract the source archive to an unused directory;
+its fixed case contracts are used by the CLI.
 
 ```sh
 python3 -m venv .venv
-.venv/bin/python -m pip install .
-.venv/bin/declassica --help
-.venv/bin/declassica corpus --source stdlib --archive /path/to/stdlib.tar.gz --prepare-decbool
-.venv/bin/declassica run --case stdlib-decbool-redundant-em --strategy redundant-em --output runs/decbool
-.venv/bin/declassica receipt runs/decbool/publication/current/receipt.json
+source .venv/bin/activate
+python -m pip install declassica-0.2.0a3-py3-none-any.whl
+tar -xzf declassica-v0.2.0-alpha.3.tar.gz
+cd declassica-v0.2.0-alpha.3
+declassica --help
+declassica cases
 ```
+
+The fixed profile commands, environment JSON fields, and independent receipt
+checks are in the [installation guide](docs/release/install.md).
+
+Set `rocq_switch` to the absolute path of an existing local opam switch
+directory containing `_opam`. The native profile requires Rocq and Corelib
+9.3.0, Stdlib 9.2.0, OCaml 5.2.1, and Dune 3.24.2. Generate the local lock at
+the path used by `declassica run`. See the [installation guide](docs/release/install.md).
+
+```sh
+rocq_switch=/absolute/path/to/native-switch
+python -m declassica.toolchain_lock \
+  --recipe toolchains/rocq93-release.recipe.json \
+  --switch "$rocq_switch" \
+  --output toolchains/native-dev.lock.json
+```
+
+This example adds an artificial use of excluded middle to `ifdec_left` in the
+fixed Stdlib `DecBool.v`, then removes it. The `corpus` command checks the
+downloaded archive and materializes the mutation. Use a fresh checkout for
+preparation and an unused output directory for the run.
+
+```sh
+curl -fL https://codeload.github.com/rocq-prover/stdlib/tar.gz/8dd155bc10529814202f8f4c643e5ae6c2c88fa6 -o stdlib.tar.gz
+declassica corpus --source stdlib --archive stdlib.tar.gz --prepare-decbool
+declassica run --case stdlib-decbool-redundant-em --strategy redundant-em --output runs/decbool
+declassica receipt runs/decbool/publication/current/receipt.json
+```
+
+Expect `VERIFIED` for the DecBool case. The seven gates cover public types and
+interface coverage, axiom dependencies, kernel checking, client replay,
+dependency closure, and computation. The receipt command also checks the
+published files against their recorded hashes.
+
+Compare the mutated input with the accepted Rocq source. Here `diff` exits with
+status 1 when it displays the expected proof changes.
+
+```sh
+diff -u runs/decbool/baseline/theories/Bool/DecBool.v \
+  runs/decbool/accepted/theories/Bool/DecBool.v
+```
+
+See the reproduction instructions for naturally occurring classical proofs
+in [Topology](examples/topology/README.md) and for removal of an existing
+`Eqdep` dependency in [ExtLib](examples/extlib/README.md).
 
 [Installation and reproduction](docs/release/install.md) ·
 [Capabilities and limitations](docs/release/scope.md) ·
 [Third-party notices and licensing status](docs/release/third-party.md) ·
 [Contributing](CONTRIBUTING.md)
 
-# Quick Start
+## Logical foundations and related work
 
-Declassica takes an existing Rocq library, attempts to eliminate classical axiom dependencies, and generates a verified version of the library while preserving its public interface.
+Work on proof constructivization includes rewriting proof terms and
+reconstructing intuitionistic derivations from classical proofs.
 
-1. List available cases
+- Raphaël Cauderlier, [A Rewrite System for Proof Constructivization](https://who.rocq.inria.fr/Raphael.Cauderlier/constructivization.pdf) (2016).
+- Frédéric Gilbert, [Automated Constructivization of Proofs](https://doi.org/10.1007/978-3-662-54458-7_28) (2017).
+- Gabriel Ebner, [Herbrand Constructivization for Automated Intuitionistic Theorem Proving](https://doi.org/10.1007/978-3-030-29026-9_20) (2019).
 
-declassica cases
-
-2. Transform a proof
-
-The following example removes an artificially introduced excluded-middle dependency from the Rocq standard library's DecBool module.
-
-declassica corpus \
-  --source stdlib \
-  --archive /path/to/stdlib.tar.gz \
-  --prepare-decbool
-
-declassica run \
-  --case stdlib-decbool-redundant-em \
-  --strategy redundant-em \
-  --output runs/decbool
-
-3. Inspect the verification result
-
-declassica receipt runs/decbool/publication/current/receipt.json
-
-A VERIFIED result indicates that the generated library has satisfied all required acceptance gates, including proof checking, axiom dependency auditing, interface preservation, and downstream client verification.
-
-The generated library can then be used in ordinary Rocq developments without invoking Declassica itself.
+The [logical foundations](docs/release/foundations.md) explain the public
+contract and its distinction from translations that change propositions.
 
 ## AI-Assisted Development
 

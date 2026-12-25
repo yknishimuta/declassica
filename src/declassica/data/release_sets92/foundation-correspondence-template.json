@@ -1,0 +1,29 @@
+{
+  "environment_id": "p06-r2-sets92-foundation-v3",
+  "foundation_anchor_sha256": "${RUNTIME_FOUNDATION_ANCHOR_SHA256}",
+  "modules": {
+    "Stdlib.Sets.Ensembles": {
+      "certified_vo_sha256": "43ab3be8567c73ee2f08169e70d34cb4ca9f9fc956744e23f2c730ce505203a9",
+      "generated_source_sha256": "b60c085affc23dd6e9b44b601d59e55248c082cb0c5bf16a22bc05d9277e4e83",
+      "original_source": "${TOOLCHAIN_PREFIX}/lib/coq/user-contrib/Stdlib/Sets/Ensembles.v",
+      "original_source_sha256": "bf61d05270445464656bb62b3764678282d1b92b95372a3bf2671389335b1c55",
+      "producer": "exact_replace"
+    },
+    "Stdlib.Sets.Finite_sets": {
+      "certified_vo_sha256": "0a7f23c9c2413af0cd8607401fbe93ac98ee7de782d25ae24a4acbb95ecdcdf8",
+      "generated_source_sha256": "4e1885af24da6c198699cf664f81e9bda5b3b33b811e1d24a28d9de9986a21b5",
+      "original_source": "${TOOLCHAIN_PREFIX}/lib/coq/user-contrib/Stdlib/Sets/Finite_sets.v",
+      "original_source_sha256": "5313f30991d7377016d1098fb32c6bc5764db11c0e003d24d07824a4d25c144a",
+      "producer": "exact_prefix"
+    },
+    "Stdlib.Sets.Powerset_facts": {
+      "certified_vo_sha256": "0761a6a4ff5a06bf2828db55998f3a35db9c9587bfc80715a68f93ed50850780",
+      "generated_source_sha256": "973b7f68e41cd14a5be01c251fe719d87885a8331d499cc8724770af308a3e2a",
+      "original_source": "src/declassica/data/release_sets92/foundation/Powerset_facts.v",
+      "original_source_sha256": "973b7f68e41cd14a5be01c251fe719d87885a8331d499cc8724770af308a3e2a",
+      "producer": "pinned_provider"
+    }
+  },
+  "schema": "declassica.p06-r2-foundation-correspondence.v1",
+  "selection_sha256": "${RUNTIME_SELECTION_SHA256}"
+}

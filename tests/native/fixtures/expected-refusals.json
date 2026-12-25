@@ -1,0 +1,11 @@
+{
+  "B31Tests.RejectAmbiguous": "EQ_STABLE_WITNESS_AMBIGUOUS",
+  "B31Tests.RejectAnnotation": "READBACK_UNMAPPED_FREE_ORIGIN",
+  "B31Tests.RejectData": "MIXED_NONPROP_OR_TYPE_REGION",
+  "B31Tests.RejectEndpoint": "EQ_SOURCE_ENDPOINT_ORIGIN",
+  "B31Tests.RejectLetUse": "READBACK_UNMAPPED_FREE_ORIGIN",
+  "B31Tests.RejectMissing": "STABILITY_EVIDENCE_MISSING",
+  "B31Tests.RejectPath": "REGION_PATH_READBACK_MISSING",
+  "B31Tests.RejectSwap": "MIXED_ACTUAL_BODY_DRIFT",
+  "B31Tests.RejectTransitive": "OUTPUT_ASSUMPTION_REJECTED"
+}

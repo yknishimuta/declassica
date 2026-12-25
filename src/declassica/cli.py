@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+import subprocess
 
 from .budget import RunBudget
 from .evaluation import case_list, dependency_delta, inspect, write_ledger
@@ -28,7 +29,7 @@ def parser() -> argparse.ArgumentParser:
     run.add_argument("--measure-memory", action="store_true")
     run.add_argument("--memory-bytes", type=int)
     run.add_argument(
-        "--strategy", choices=("identity", "redundant-em", "auto"), required=True
+        "--strategy", choices=("identity", "redundant-em", "auto", "native-typed"), required=True
     )
     cases = subcommands.add_parser("cases")
     cases.add_argument("--repository", type=Path, default=Path.cwd())
@@ -61,12 +62,101 @@ def parser() -> argparse.ArgumentParser:
     topology.add_argument("--archive", type=Path, required=True)
     topology.add_argument("--output", type=Path, required=True)
     topology.add_argument("--toolchain-lock", type=Path)
+    selective = subcommands.add_parser("selective-local", help="opt in to fixed Rocq 9.2 Sets verification")
+    selective.add_argument("--profile", choices=("fixed-sets92-two",), required=True)
+    selective.add_argument("--repository", type=Path, default=Path.cwd())
+    selective.add_argument("--output", type=Path, required=True)
+    selective_receipt = subcommands.add_parser("selective-receipt", help="independently recheck a selective receipt")
+    selective_receipt.add_argument("--receipt", type=Path, required=True)
+    selective_receipt.add_argument("--input", type=Path, required=True)
+    selective_receipt.add_argument("--repository", type=Path, default=Path.cwd())
+    selective_receipt.add_argument("--output", type=Path, required=True)
+    basis93 = subcommands.add_parser("basis93", help="opt in to the fixed Rocq 9.3 V4 basis profile")
+    basis93.add_argument("--profile", choices=("pinned-basis93-v4",), required=True)
+    basis93.add_argument("--repository", type=Path, default=Path.cwd())
+    basis93.add_argument("--anchor", type=Path, required=True)
+    basis93.add_argument("--anchor-sha256", required=True)
+    basis93.add_argument("--output", type=Path, required=True)
+    basis93_receipt = subcommands.add_parser("basis93-receipt", help="independently recheck a fixed 9.3 receipt")
+    basis93_receipt.add_argument("--repository", type=Path, default=Path.cwd())
+    basis93_receipt.add_argument("--receipt", type=Path, required=True)
+    basis93_receipt.add_argument("--anchor", type=Path, required=True)
+    basis93_receipt.add_argument("--anchor-sha256", required=True)
+    basis93_receipt.add_argument("--output", type=Path, required=True)
+    for name in ("basis93-release", "basis93-release-receipt",
+                 "selective-release", "selective-release-receipt"):
+        release = subcommands.add_parser(name, help="verify a fixed portable release profile")
+        release.add_argument("--repository", type=Path, required=True)
+        release.add_argument("--environment", type=Path, required=True)
+        release.add_argument("--anchor", type=Path, required=True)
+        release.add_argument("--anchor-sha256", required=True)
+        release.add_argument("--output", type=Path, required=True)
+        if name.endswith("-receipt"):
+            release.add_argument("--receipt", type=Path, required=True)
     return command
 
 
 def main(argv: list[str] | None = None) -> int:
     command = parser()
     args = command.parse_args(argv)
+    if args.command in {"basis93-release", "basis93-release-receipt",
+                        "selective-release", "selective-release-receipt"}:
+        from . import release_basis93, release_sets92
+        module = release_basis93 if args.command.startswith("basis93") else release_sets92
+        try:
+            if args.command.endswith("-receipt"):
+                module.reverify(args.repository, args.environment, args.receipt,
+                                args.anchor, args.anchor_sha256, args.output)
+                result = {"status": module.STATUS}
+            else:
+                path = module.issue(args.repository, args.environment, args.anchor,
+                                    args.anchor_sha256, args.output)
+                result = {"status": module.STATUS, "receipt": str(path)}
+        except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
+            result = {"status": "REJECTED", "reason": str(error)}
+        print(json.dumps(result, ensure_ascii=False))
+        return 0 if result["status"] == module.STATUS else 2
+    if args.command in {"basis93", "basis93-receipt"}:
+        from .pinned_basis93 import STATUS, issue, reverify
+        try:
+            if args.command == "basis93":
+                if args.output.exists():
+                    raise ValueError("OUTPUT_EXISTS")
+                receipt_path = issue(args.repository, args.anchor, args.anchor_sha256,
+                                     args.output / "issuer")
+                reverify(args.repository, receipt_path, args.anchor,
+                         args.anchor_sha256, args.output / "recheck")
+                result = {"status": STATUS, "receipt": str(receipt_path)}
+            else:
+                reverify(args.repository, args.receipt, args.anchor,
+                         args.anchor_sha256, args.output)
+                result = {"status": STATUS}
+        except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
+            result = {"status": "REJECTED", "reason": str(error)}
+        print(json.dumps(result, ensure_ascii=False))
+        return 0 if result["status"] == STATUS else 2
+    if args.command == "selective-local":
+        from .selective_local_product import run
+        from .selective_verification_core import Rejected
+        try:
+            result = run(args.output, args.repository)
+        except (Rejected, RuntimeError, ValueError, OSError) as error:
+            result = {"status": "REJECTED", "reason": str(error)}
+        print(json.dumps(result, ensure_ascii=False))
+        return 0 if result["status"] == "SELECTIVE_LOCAL_VERIFIED" else 2
+    if args.command == "selective-receipt":
+        from .selective_local_product import (CHECKER_ANCHOR, CHECKER_ANCHOR_SHA256,
+                                              configure_repository)
+        from .selective_local_receipt import verify_receipt
+        from .selective_verification_core import Rejected
+        try:
+            configure_repository(args.repository)
+            result = verify_receipt(args.receipt, args.input, CHECKER_ANCHOR,
+                                    CHECKER_ANCHOR_SHA256, args.output)
+        except (Rejected, RuntimeError, ValueError, OSError) as error:
+            result = {"status": "REJECTED", "reason": str(error)}
+        print(json.dumps(result, ensure_ascii=False))
+        return 0 if result["status"] == "SELECTIVE_LOCAL_VERIFIED" else 2
     if args.command != "run":
         try:
             if args.command == "cases":
@@ -129,6 +219,9 @@ def main(argv: list[str] | None = None) -> int:
     else:
         activation_path = args.activation.resolve()
     activation = json.loads(activation_path.read_text())
+    if args.strategy == "native-typed" and activation.get("schema_version") != 2:
+        print(json.dumps({"status": "UNSUPPORTED", "reason": "native-typed requires a project activation"}))
+        return 2
     adapter = RocqCliAdapter(toolchain)
     pipeline = (
         ProjectPipeline(repository, adapter)

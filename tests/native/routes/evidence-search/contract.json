@@ -1,0 +1,10 @@
+{
+  "schema_version": 2,
+  "case_id": "native-evidence-search-test",
+  "required_declaration_count": 1,
+  "required_setting_count": 1,
+  "allowed_global_assumptions": [],
+  "computation_obligations": [
+    "fixed client replays the reconstructed Prop proof"
+  ]
+}

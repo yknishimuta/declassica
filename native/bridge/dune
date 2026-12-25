@@ -1,0 +1,18 @@
+(library
+ (name declassica_native_bridge)
+ (public_name declassica_b22.plugin)
+ (modules native_bridge)
+ (flags (:standard -rectypes))
+ (libraries rocq-runtime.plugins.ltac2))
+(library
+ (name declassica_assumption_bridge)
+ (public_name declassica_b22.assumptions)
+ (modules assumption_bridge)
+ (flags (:standard -rectypes))
+ (libraries rocq-runtime.plugins.ltac2))
+(library
+ (name declassica_native_transport)
+ (public_name declassica_b22.transport)
+ (modules transport)
+ (flags (:standard -rectypes))
+ (libraries rocq-runtime.plugins.ltac2 rocq-runtime.stm))

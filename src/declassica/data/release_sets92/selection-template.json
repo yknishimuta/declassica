@@ -1,0 +1,204 @@
+{
+  "audit_bridge_artifacts": [
+    {
+      "path": "${ENGINE_ROOT}/bridge/_build/default/declassica_native_transport.cmxs",
+      "sha256": "286c6b725850e377ee54e4e970f8e32c7b318f57d689afcc9f57e58953a4f7b2"
+    },
+    {
+      "path": "${ENGINE_ROOT}/bridge/_build/default/declassica_assumption_bridge.cmxs",
+      "sha256": "73ff6bc344230af6f08a2c05ff62301aa8208885a2e30a63662f2822ccea77f8"
+    }
+  ],
+  "audit_bridge_root": "${ENGINE_ROOT}",
+  "budget": {
+    "command_seconds": 180,
+    "module_builds": 8
+  },
+  "combined_client": {
+    "path": "src/declassica/data/release_sets92/clients/CombinedClient.v",
+    "sha256": "d577b3883aea893eeeb4add11605d3602cb1615947b139e378d458d7760ba94b"
+  },
+  "components": {
+    "Stdlib.Sets.Ensembles": {
+      "producer": {
+        "changes": [
+          {
+            "after": "  (* B61 research slice: axiom omitted. *)",
+            "before": "  Axiom Extensionality_Ensembles : forall A B:Ensemble, Same_set A B -> A = B."
+          },
+          {
+            "after": "  : sets.",
+            "before": "  Extensionality_Ensembles: sets."
+          }
+        ],
+        "kind": "exact_replace",
+        "original_path": "${TOOLCHAIN_PREFIX}/lib/coq/user-contrib/Stdlib/Sets/Ensembles.v",
+        "original_sha256": "bf61d05270445464656bb62b3764678282d1b92b95372a3bf2671389335b1c55"
+      },
+      "requires": [],
+      "sha256": "b60c085affc23dd6e9b44b601d59e55248c082cb0c5bf16a22bc05d9277e4e83"
+    },
+    "Stdlib.Sets.Finite_sets": {
+      "producer": {
+        "kind": "exact_prefix",
+        "original_path": "${TOOLCHAIN_PREFIX}/lib/coq/user-contrib/Stdlib/Sets/Finite_sets.v",
+        "original_sha256": "5313f30991d7377016d1098fb32c6bc5764db11c0e003d24d07824a4d25c144a",
+        "prefix_bytes": 2479
+      },
+      "requires": [
+        "Stdlib.Sets.Ensembles"
+      ],
+      "sha256": "4e1885af24da6c198699cf664f81e9bda5b3b33b811e1d24a28d9de9986a21b5"
+    },
+    "Stdlib.Sets.Powerset_facts": {
+      "path": "src/declassica/data/release_sets92/foundation/Powerset_facts.v",
+      "producer": {
+        "kind": "pinned_provider",
+        "proof_origin": "B62 manually proved constructive incl_add_x; public type and kernel body audited"
+      },
+      "requires": [
+        "Stdlib.Sets.Ensembles"
+      ],
+      "sha256": "973b7f68e41cd14a5be01c251fe719d87885a8331d499cc8724770af308a3e2a"
+    }
+  },
+  "destination_namespace": "B65",
+  "mode": "fresh_synthesis",
+  "profile": "NATIVE_CIC_STRICT",
+  "schema": "declassica.b63-selective-input.v1",
+  "selected": [
+    "Stdlib.Sets.Powerset_Classical_facts.sincl_add_x",
+    "Stdlib.Sets.Finite_sets_facts.card_Add_gen"
+  ],
+  "source_library": {
+    "artifacts": {
+      "Ensembles": {
+        "path": "${TOOLCHAIN_PREFIX}/lib/coq/user-contrib/Stdlib/Sets/Ensembles.vo",
+        "sha256": "ee0d9726f5a2b3741b1b2c02617e325920574ed93831cffc3c505816a5d8585b"
+      },
+      "Finite_sets": {
+        "path": "${TOOLCHAIN_PREFIX}/lib/coq/user-contrib/Stdlib/Sets/Finite_sets.vo",
+        "sha256": "43de00cbefe014d4377ae8afdc4a6ee00fc3d478ca8a86e99624b14bd43a4a60"
+      },
+      "Finite_sets_facts": {
+        "path": "${TOOLCHAIN_PREFIX}/lib/coq/user-contrib/Stdlib/Sets/Finite_sets_facts.vo",
+        "sha256": "3bc5786b2b4d3d161c143bd1d78700c04fce02bb11f466b04eb67e7c95ae0685"
+      },
+      "Powerset_Classical_facts": {
+        "path": "${TOOLCHAIN_PREFIX}/lib/coq/user-contrib/Stdlib/Sets/Powerset_Classical_facts.vo",
+        "sha256": "1f97a0a9de65c96d26c95cd7ef8574a5ac355031b5233ff77a00c2248738946f"
+      },
+      "Powerset_facts": {
+        "path": "${TOOLCHAIN_PREFIX}/lib/coq/user-contrib/Stdlib/Sets/Powerset_facts.vo",
+        "sha256": "88e2fb7f448e15ca8f47b211edebdf65dedd57163bc1b7f0ee0045271f9773cd"
+      }
+    },
+    "revision": "Rocq 9.2.0 source rebuild p01-rr-rocq92-source-rebuild-20261224"
+  },
+  "targets": {
+    "Stdlib.Sets.Finite_sets_facts.card_Add_gen": {
+      "candidate_name": "B48.Selected.card_Add_gen",
+      "candidate_universe_display": "Type@{SelectedCard.Selected.u0}",
+      "client": "src/declassica/data/release_sets92/clients/SelectedCardClient.v",
+      "client_sha256": "512dabd1f76618bc96d93197b42580c1e9b7c27b43057f883e6de460a462596f",
+      "module": "SelectedCard",
+      "original_audit_label": "original",
+      "original_audit_source": {
+        "path": "src/declassica/data/release_sets92/audit/AuditOriginalCard.v",
+        "sha256": "b95a0b41a831284e8ed0b488c84d990a84068e4ecb43ff990bdd21e05bb43e41"
+      },
+      "original_universe_display": "Type@{Finite_sets_facts.Finite_sets_facts.u0}",
+      "synthesis": {
+        "kind": "b46_rocq_probe",
+        "original_label": "original",
+        "pinned_inputs": [
+          {
+            "path": "${ENGINE_ROOT}/theories/B31/UnifiedReceipt.vo",
+            "sha256": "461e5badf69091e234bac5206d37c3cb32e65a59826af75ed15489fd0b5cab46"
+          },
+          {
+            "path": "${ENGINE_ROOT}/theories/B31/ConstructiveLemmaSearch.vo",
+            "sha256": "1f6f790471f1a817ff24cf2fdea45f260e5e6c52fe3376205a7971bfecedc73e"
+          },
+          {
+            "path": "${TOOLCHAIN_PREFIX}/lib/coq/user-contrib/Stdlib/Sets/Finite_sets_facts.v",
+            "sha256": "4815ac3aa740d5458c8eabda9edd6f9750b0eecce946298508ba616d3e9b0f76"
+          }
+        ],
+        "probe_source": {
+          "path": "src/declassica/data/release_sets92/probe/CardProbeW.v",
+          "sha256": "1647d16e11056c627a3b87e0799b000248ea1d30d276301d192e38535b22e1a1"
+        },
+        "proposal_label": "card-source-probe",
+        "run_seconds": 120,
+        "section_binder": {
+          "command_sha256": "36dd819ef6c57617cc98a52e6b92dde7a57420d27d3cce6380278871493ba10f",
+          "kind": "assumption",
+          "name": "U",
+          "offsets": [
+            2190,
+            2208
+          ]
+        },
+        "template": "src/declassica/data/release_sets92/templates/SelectedCard.template.v",
+        "template_sha256": "7712dc2395d9648630e0616a2f4849ebbc90f60999d93a34e22c4470f47efd35"
+      }
+    },
+    "Stdlib.Sets.Powerset_Classical_facts.sincl_add_x": {
+      "candidate_name": "B60.SelectedSincl.sincl_add_x",
+      "candidate_universe_display": "Type@{SelectedSincl.u}",
+      "client": "src/declassica/data/release_sets92/clients/SelectedSinclClient.v",
+      "client_sha256": "e809b8859926d538409ee5b8de2a7700e75103e04ffaa0a4ea67fc4951fdd09c",
+      "module": "SelectedSincl",
+      "original_audit_label": "actual",
+      "original_audit_source": {
+        "path": "src/declassica/data/release_sets92/audit/AuditOriginalSincl.v",
+        "sha256": "f213e420f0d4ea0872197cad7b3d23930582f1f5bc8ab1d059b5d6f72177c0cf"
+      },
+      "original_universe_display": "Type@{Powerset_Classical_facts.Sets_as_an_algebra.u0}",
+      "synthesis": {
+        "candidates": 4,
+        "case": "src/declassica/data/release_sets92/b57",
+        "command_seconds": 120,
+        "kind": "b57_native_project",
+        "pinned_inputs": [
+          {
+            "path": "src/declassica/data/release_sets92/b57/activation.json",
+            "sha256": "e74f768a2040c9dfafcb3f9cc373ce0b26fc83a607326caeb03fa611dda78f2d"
+          },
+          {
+            "path": "src/declassica/data/release_sets92/b57/contract.json",
+            "sha256": "383e1c639ea43c995ad2cdb480a4b32bedcc3353493b44cc1d47e4066ae3e879"
+          },
+          {
+            "path": "src/declassica/data/release_sets92/b57/Client.v",
+            "sha256": "fb6e45389f40bed18622834749946ae0a61b6638c7e9bf7ff448c20c4eaade50"
+          },
+          {
+            "path": "src/declassica/data/release_sets92/b57/source/Powerset_Classical_facts.v",
+            "sha256": "e7948089678677bda4922da5afc690de62ba55c8fe5d2995682646e3245c20e2"
+          },
+          {
+            "path": "native/engine/B57/DriverSynthesis.v",
+            "sha256": "7e23c34c740b933b53963b1f0d0cc16a8bd0a6149fd6e14b7a5ea25022b724d0"
+          },
+          {
+            "path": "src/declassica/native_plan.py",
+            "sha256": "b2e3f6e2ab5485bf9987a9690a9ee58a1f07138cb238404912b01d22ff16b8ac"
+          }
+        ],
+        "proposal_relative": "native/module-0/proof-0/proposal.log",
+        "run_seconds": 600,
+        "template": "src/declassica/data/release_sets92/templates/SelectedSincl.template.v",
+        "template_sha256": "31600605860abfccfa02e24b403b34c45de2ef3bd810f6356a31cd689a58a908",
+        "universe_from": "Powerset_Classical_facts.Sets_as_an_algebra.u0",
+        "universe_to": "u"
+      }
+    }
+  },
+  "toolchain_lock": {
+    "path": "src/declassica/data/selective_sets92/locks/toolchain.native-dev.lock.json",
+    "sha256": "${RUNTIME_LOCK_SHA256}"
+  },
+  "toolchain_root": "${TOOLCHAIN_PREFIX}"
+}

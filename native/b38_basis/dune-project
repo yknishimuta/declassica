@@ -1,0 +1,3 @@
+(lang dune 3.0)
+(name declassica_b38_basis)
+(package (name declassica_b38_basis))

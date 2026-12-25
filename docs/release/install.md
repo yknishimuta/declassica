@@ -1,14 +1,74 @@
 # Install and reproduce
 
-Use Python 3.11 or later, a fresh virtual environment, and the selected snapshot
-checkout. The wheel carries Python code. Case contracts and fixed-input metadata come from the companion source archive. Run from that directory or
-pass `--repository` to each command.
+Use Python 3.11 or later, a fresh virtual environment, the wheel or source
+distribution, and the matching companion source archive. Check all three
+SHA-256 values against the externally published release manifest before use.
+Extract the companion archive to an unused directory. It supplies reviewed
+source, templates, recipes, and the `SNAPSHOT.json` inventory; it does not
+contain Rocq objects or historical research evidence.
 
 ```sh
 python3 -m venv .venv
-.venv/bin/python -m pip install /path/to/declassica-0.2.0a2-py3-none-any.whl
-.venv/bin/declassica --help
+source .venv/bin/activate
+python -m pip install /path/to/declassica-0.2.0a3-py3-none-any.whl
+tar -xzf /path/to/declassica-v0.2.0-alpha.3.tar.gz
+companion=/path/to/declassica-v0.2.0-alpha.3
 ```
+
+For the fixed Rocq 9.2 Sets route, provide a local JSON file with schema
+`declassica.release-sets92-environment.v1` and absolute paths for
+`toolchain_prefix`, `engine_root`, and `foundation_root`. The foundation must
+match the externally pinned basis-file manifest, path-neutral certificate
+template, and three `.vo` hashes. The checker creates a private verified copy
+for each run. A different build does not inherit that certification.
+Supply the release anchor and its SHA-256 from outside the wheel and companion
+archive. Use a fresh output under `/private/tmp` on the supported macOS
+environment.
+
+```sh
+declassica selective-release --repository "$companion" \
+  --environment /path/to/sets92-environment.json \
+  --anchor /path/to/sets92-release-anchor.json \
+  --anchor-sha256 "$sets92_anchor_sha256" \
+  --output /private/tmp/sets92-run
+declassica selective-release-receipt --repository "$companion" \
+  --environment /path/to/sets92-environment.json \
+  --anchor /path/to/sets92-release-anchor.json \
+  --anchor-sha256 "$sets92_anchor_sha256" \
+  --receipt /private/tmp/sets92-run/receipt.json \
+  --output /private/tmp/sets92-recheck
+```
+
+`SELECTIVE_LOCAL_VERIFIED` applies only to the two selected Sets declarations,
+three fixed clients, and identified generation. It assumes a trusted local OS
+and same-user processes that do not intentionally change artifacts during
+verification. The stronger same-user replacement case S02 remains unresolved.
+
+For the fixed Rocq 9.3 V4 route, use schema
+`declassica.release-basis93-environment.v1` with absolute paths for
+`toolchain_lock`, `foundation_root`, `generation_root`, and
+`capture_plugin_root`. The external anchor pins the 209 foundation objects,
+52 generation objects, five basis declarations, three probes, toolchain,
+checker, and fixed sources. No arbitrary Rocq 9.3 environment is certified.
+
+```sh
+declassica basis93-release --repository "$companion" \
+  --environment /path/to/basis93-environment.json \
+  --anchor /path/to/basis93-release-anchor.json \
+  --anchor-sha256 "$basis93_anchor_sha256" \
+  --output /private/tmp/basis93-run
+declassica basis93-release-receipt --repository "$companion" \
+  --environment /path/to/basis93-environment.json \
+  --anchor /path/to/basis93-release-anchor.json \
+  --anchor-sha256 "$basis93_anchor_sha256" \
+  --receipt /private/tmp/basis93-run/receipt.json \
+  --output /private/tmp/basis93-recheck
+```
+
+Both recheck commands inspect live artifacts under their external trust
+anchors. A directory name or a receipt's self-declared hash is insufficient.
+The fixed Rocq toolchains, Stdlib and Corelib objects, and plugins are
+separate installations and are not included in Declassica's distribution.
 
 The native profile uses Rocq and Corelib 9.3.0, Stdlib 9.2.0, OCaml 5.2.1 and
 Dune 3.24.2. Choose an existing or dedicated opam switch with those versions and

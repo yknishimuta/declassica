@@ -1,0 +1,13 @@
+{
+  "checker_sources": {
+    "src/declassica/selective_foundation.py": "37f17e8f0a8e920537951999dd3dc3260889a1b6550b9fc1f167e83a57f8a9c0",
+    "src/declassica/selective_foundation_certify.py": "dc10f03523aef146c3ac15ef52056036c4ef9ffb210db5551b73808be7e20058",
+    "src/declassica/selective_foundation_verify.py": "50cc04a0c25f7f7e7761d16d346a0bf30c5fb0c57ebe24be91da2da71aef9c4d",
+    "src/declassica/selective_product_checker.py": "d083e6bb44874f45c923269786e73def9791ef6ee1b783d8cda67f4dd4fb1962",
+    "src/declassica/selective_verification_core.py": "b2e85fe64e5951a33e9ab686933b026cda58ff0969314d4417335493ac677672"
+  },
+  "environment_id": "p06-r2-sets92-foundation-v3",
+  "receipt_source": "f0d9566f5999fa42cf3b05a04fd686bc0c9aa67800ab27671216489a659d50ce",
+  "schema": "declassica.selective-local-checker-anchor.v1",
+  "scope": "Rocq 9.2.0 -boot; fixed Sets two theorems and three clients"
+}

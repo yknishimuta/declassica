@@ -1,0 +1,11 @@
+{
+  "schema_version": 2,
+  "case_id": "native-typed-b46-aa-composite-test",
+  "required_declaration_count": 2,
+  "required_setting_count": 3,
+  "allowed_global_assumptions": [],
+  "native_ambient_axioms": [
+    "Stdlib.Sets.Ensembles.Extensionality_Ensembles"
+  ],
+  "computation_obligations": ["fixed client replays the regenerated theorem"]
+}

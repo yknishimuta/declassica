@@ -1,0 +1,116 @@
+{
+  "clients": [
+    {
+      "declarations": [
+        {
+          "body_sha256": "b163e20a3e43a9ee0688fd47402f8c24f97c6b20e4e97a0ee6ae5390f2c0c7e3",
+          "constraints": [
+            [
+              [
+                "global",
+                "B65.SelectedSincl",
+                "",
+                21
+              ],
+              "eq",
+              [
+                "global",
+                "B65.CombinedClient",
+                "",
+                21
+              ]
+            ]
+          ],
+          "logical": "B65.CombinedClient.Unnamed_thm",
+          "public_type_sha256": "6b20f0650cd9f257b293d1ad4b941d368e4ee3cc44c77354c863a949f7508620",
+          "target": "B65.SelectedSincl.sincl_add_x"
+        },
+        {
+          "body_sha256": "52c4964347ae72ca0817c8a0d6588246d642015dc818b7d8ba483567e9cbfb41",
+          "constraints": [
+            [
+              [
+                "global",
+                "B65.CombinedClient",
+                "",
+                22
+              ],
+              "eq",
+              [
+                "global",
+                "B65.SelectedCard",
+                "",
+                21
+              ]
+            ]
+          ],
+          "logical": "B65.CombinedClient.Unnamed_thm0",
+          "public_type_sha256": "18045e72625b6a265684640058cdc2828911be29a363e60c6896a7279df904c7",
+          "target": "B65.SelectedCard.card_Add_gen"
+        }
+      ],
+      "logical": "B65.CombinedClient",
+      "source_sha256": "ac81ff56a32b0f467e2ea18d74c3f13f00dfc3cb1768c4ab3b087db5afe7bf41"
+    },
+    {
+      "declarations": [
+        {
+          "body_sha256": "52c4964347ae72ca0817c8a0d6588246d642015dc818b7d8ba483567e9cbfb41",
+          "constraints": [
+            [
+              [
+                "global",
+                "B65.SelectedCardClient",
+                "",
+                21
+              ],
+              "eq",
+              [
+                "global",
+                "B65.SelectedCard",
+                "",
+                21
+              ]
+            ]
+          ],
+          "logical": "B65.SelectedCardClient.Unnamed_thm",
+          "public_type_sha256": "63509df8fb7ea27f2a49501bf0aafa989f0d92c71f5a455f8b28451ade034f87",
+          "target": "B65.SelectedCard.card_Add_gen"
+        }
+      ],
+      "logical": "B65.SelectedCardClient",
+      "source_sha256": "772a8a6530bbe72fc46477edd221e2734638c93f616e44239dd37fcb4e98c622"
+    },
+    {
+      "declarations": [
+        {
+          "body_sha256": "b163e20a3e43a9ee0688fd47402f8c24f97c6b20e4e97a0ee6ae5390f2c0c7e3",
+          "constraints": [
+            [
+              [
+                "global",
+                "B65.SelectedSinclClient",
+                "",
+                21
+              ],
+              "eq",
+              [
+                "global",
+                "B65.SelectedSincl",
+                "",
+                21
+              ]
+            ]
+          ],
+          "logical": "B65.SelectedSinclClient.Unnamed_thm",
+          "public_type_sha256": "807bac8d4c6301d3b02e91a9a444561b4fec8dc17614dce0db0b882e2b891c94",
+          "target": "B65.SelectedSincl.sincl_add_x"
+        }
+      ],
+      "logical": "B65.SelectedSinclClient",
+      "source_sha256": "0b4d8c8a4e04c3c3f570feabf1f6dc96b360ad33f3cbfb60429f365a2546c2b3"
+    }
+  ],
+  "schema": "declassica.p04-r3-client-bindings.v1",
+  "source_selection_sha256": "${RUNTIME_SELECTION_SHA256}"
+}

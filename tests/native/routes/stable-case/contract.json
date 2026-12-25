@@ -1,0 +1,10 @@
+{
+  "schema_version": 2,
+  "case_id": "native-typed-stable-case-test",
+  "required_declaration_count": 3,
+  "required_setting_count": 2,
+  "allowed_global_assumptions": [],
+  "computation_obligations": [
+    "fixed client replays a proof using both downstream paths"
+  ]
+}

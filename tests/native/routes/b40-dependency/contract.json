@@ -1,0 +1,10 @@
+{
+  "schema_version": 2,
+  "case_id": "b40-dependency-local",
+  "required_declaration_count": 4,
+  "required_setting_count": 3,
+  "allowed_global_assumptions": [],
+  "computation_obligations": [
+    "three fixed clients replay the unchanged double-negated excluded-middle theorem"
+  ]
+}

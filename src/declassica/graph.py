@@ -21,6 +21,9 @@ class DependencyKind(str, Enum):
     AXIOM_TRANSITIVE = "axiom_transitive"
     CONTRACT_REQUIRED = "contract_required"
     CANDIDATE_OBLIGATION = "candidate_obligation"
+    BODY_TERM = "body_term"
+    BODY_TYPE = "body_type"
+    PUBLIC_TYPE = "public_type"
 
 
 class EvidenceOrigin(str, Enum):
@@ -30,6 +33,7 @@ class EvidenceOrigin(str, Enum):
     PRINT_ASSUMPTIONS = "print_assumptions"
     CONTRACT = "contract"
     CANDIDATE = "candidate"
+    NATIVE_KERNEL_TERM = "native_kernel_term"
 
 
 @dataclass(frozen=True)

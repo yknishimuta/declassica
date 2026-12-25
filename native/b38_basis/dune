@@ -1,0 +1,6 @@
+(library
+ (name declassica_b38_basis)
+ (public_name declassica_b38_basis.plugin)
+ (modules basis)
+ (flags (:standard -rectypes))
+ (libraries rocq-runtime.plugins.ltac2))

@@ -1,0 +1,28 @@
+{
+  "certified_basis": {
+    "anchor_path": "src/declassica/data/selective_sets92/foundation-anchor-r2.json",
+    "anchor_sha256": "${RUNTIME_FOUNDATION_ANCHOR_SHA256}",
+    "certificate_sha256": "${RUNTIME_CERTIFICATE_SHA256}"
+  },
+  "correspondence": {
+    "path": "src/declassica/data/selective_sets92/foundation-correspondence-r2.json",
+    "sha256": "${RUNTIME_CORRESPONDENCE_SHA256}"
+  },
+  "modules": {
+    "Stdlib.Sets.Ensembles": {
+      "source_sha256": "b60c085affc23dd6e9b44b601d59e55248c082cb0c5bf16a22bc05d9277e4e83",
+      "vo_sha256": "43ab3be8567c73ee2f08169e70d34cb4ca9f9fc956744e23f2c730ce505203a9"
+    },
+    "Stdlib.Sets.Finite_sets": {
+      "source_sha256": "4e1885af24da6c198699cf664f81e9bda5b3b33b811e1d24a28d9de9986a21b5",
+      "vo_sha256": "0a7f23c9c2413af0cd8607401fbe93ac98ee7de782d25ae24a4acbb95ecdcdf8"
+    },
+    "Stdlib.Sets.Powerset_facts": {
+      "source_sha256": "973b7f68e41cd14a5be01c251fe719d87885a8331d499cc8724770af308a3e2a",
+      "vo_sha256": "0761a6a4ff5a06bf2828db55998f3a35db9c9587bfc80715a68f93ed50850780"
+    }
+  },
+  "schema": "declassica.b72-known-foundation.v1",
+  "scope": "fixed Rocq 9.2 Sets basis reused by separate generations",
+  "toolchain_lock_sha256": "${RUNTIME_LOCK_SHA256}"
+}

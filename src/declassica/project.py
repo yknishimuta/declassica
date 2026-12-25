@@ -91,6 +91,8 @@ class Project:
     classical_audit_declarations: tuple[str, ...]
     external_load_paths: tuple[tuple[Path, str], ...]
     filtered_stdlib_modules: tuple[str, ...]
+    native_baseline_preloads: tuple[str, ...] = ()
+    native_fixed_stdlib_overlay: bool = False
 
     @property
     def client(self) -> Path:
@@ -173,6 +175,9 @@ def load_project(repository: Path, activation_path: Path) -> Project:
         ]
     external_load_paths = []
     filtered_stdlib_modules = []
+    overlay = activation.get("native_fixed_stdlib_overlay", False)
+    if type(overlay) is not bool:
+        raise ProjectContractError("FIXED_STDLIB_OVERLAY_FLAG")
     for entry in activation.get("external_dependencies", ()):
         if entry["kind"] == "filtered_toolchain_stdlib":
             filtered_stdlib_modules.extend(entry["excluded_modules"])
@@ -206,7 +211,32 @@ def load_project(repository: Path, activation_path: Path) -> Project:
         ),
         external_load_paths=tuple(external_load_paths),
         filtered_stdlib_modules=tuple(filtered_stdlib_modules),
+        native_baseline_preloads=tuple(activation.get("native_baseline_preloads", ())),
+        native_fixed_stdlib_overlay=overlay,
     )
+
+
+def validate_fixed_stdlib_overlay(project: Project, installed: Path) -> tuple[str, ...]:
+    """Bind an isolated same-name overlay to the installed, pinned source bytes."""
+    if not project.logical_root.startswith("Stdlib.") or not project.files:
+        raise ProjectContractError("FIXED_STDLIB_ROOT")
+    modules = []
+    for item in project.files:
+        path = item.relative_path
+        expected_module = project.logical_root + "." + ".".join(path.with_suffix("").parts)
+        if (path.is_absolute() or ".." in path.parts or path.suffix != ".v"
+                or item.logical_module != expected_module):
+            raise ProjectContractError("FIXED_STDLIB_MODULE_LAYOUT")
+        installed_path = installed.joinpath(*item.logical_module.split(".")[1:]).with_suffix(".v")
+        if (item.source.is_symlink() or installed_path.is_symlink()
+                or not installed_path.is_file()
+                or _sha256(item.source) != item.expected_sha256
+                or _sha256(installed_path) != item.expected_sha256):
+            raise ProjectContractError("FIXED_STDLIB_SOURCE_MISMATCH")
+        modules.append(item.logical_module)
+    if len(set(modules)) != len(modules):
+        raise ProjectContractError("FIXED_STDLIB_MODULE_LAYOUT")
+    return tuple(modules)
 
 
 def _declaration_fingerprint(
@@ -281,6 +311,7 @@ class ProjectPipeline:
         self.checkpoint: Checkpoint | None = None
         self.stop_controller: StopController | None = None
         self.module_reuse: ModuleReuse | None = None
+        self.native_parent_engine: dict[str, str] | None = None
         self.reused_modules: list[str] = []
         self.invalidated_modules: list[str] = []
         self.run_root: Path | None = None
@@ -333,35 +364,43 @@ class ProjectPipeline:
     def _prepare_external_dependencies(
         self, project: Project, run_root: Path
     ) -> Project:
-        if not project.filtered_stdlib_modules:
+        if not project.filtered_stdlib_modules and not project.native_fixed_stdlib_overlay:
             return project
         source = self.adapter.toolchain.stdlib.resolve()
         destination = (run_root / "external/Stdlib").resolve()
+        overlay_modules = (
+            validate_fixed_stdlib_overlay(project, source)
+            if project.native_fixed_stdlib_overlay else ()
+        )
         excluded = {
             Path(*module.split(".")[1:])
-            for module in project.filtered_stdlib_modules
+            for module in (*project.filtered_stdlib_modules, *overlay_modules)
         }
 
-        def ignore(directory: str, names: list[str]) -> set[str]:
-            relative = Path(directory).resolve().relative_to(source)
-            ignored = set()
-            for name in names:
-                candidate = relative / name
-                if any(
-                    candidate == module.with_suffix(suffix)
-                    for module in excluded
-                    for suffix in (".v", ".vo", ".vos", ".vok", ".glob")
-                ):
-                    ignored.add(name)
-            return ignored
+        def copy_filtered(path: Path, omitted: set[Path]) -> None:
+            def ignore(directory: str, names: list[str]) -> set[str]:
+                relative = Path(directory).resolve().relative_to(source)
+                return {
+                    name for name in names
+                    if any(relative / name == module.with_suffix(suffix)
+                           for module in omitted
+                           for suffix in (".v", ".vo", ".vos", ".vok", ".glob"))
+                }
 
-        shutil.copytree(source, destination, ignore=ignore)
-        for module in excluded:
-            for suffix in (".v", ".vo", ".vos", ".vok", ".glob"):
-                if (destination / module.with_suffix(suffix)).exists():
-                    raise ProjectPipelineError(
-                        f"filtered dependency retained target artifact: {module}"
-                    )
+            shutil.copytree(source, path, ignore=ignore)
+            for module in omitted:
+                for suffix in (".v", ".vo", ".vos", ".vok", ".glob"):
+                    if (path / module.with_suffix(suffix)).exists():
+                        raise ProjectPipelineError(
+                            f"filtered dependency retained target artifact: {module}"
+                        )
+
+        copy_filtered(destination, excluded)
+        if overlay_modules:
+            copy_filtered(
+                (run_root / "external/BaselineStdlib").resolve(),
+                {Path(*module.split(".")[1:]) for module in overlay_modules},
+            )
         return replace(
             project,
             external_load_paths=(
@@ -733,6 +772,11 @@ class ProjectPipeline:
             )
             if ambient_stdlib:
                 result = compile_method(source, root, project.logical_root)
+            elif project.native_baseline_preloads:
+                flags = self.adapter._load_path(root, project.logical_root, project.external_load_paths)
+                flags.extend(flag for module in project.native_baseline_preloads
+                             for flag in ("-require-import", module))
+                result = self.adapter.compile_in_workspace(source, root, flags)
             else:
                 result = compile_method(
                     source,
@@ -880,8 +924,8 @@ class ProjectPipeline:
         parent_run: Path | None = None,
     ) -> dict[str, object]:
         project = load_project(self.repository, activation_path)
-        if parent_run is not None and strategy != "auto":
-            raise ProjectPipelineError("checkpoint resume is supported for auto runs only")
+        if parent_run is not None and strategy not in {"auto", "native-typed"}:
+            raise ProjectPipelineError("checkpoint resume requires auto or native-typed")
         run_root.mkdir(parents=True, exist_ok=True)
         if any(run_root.iterdir()):
             raise ProjectPipelineError(f"run output is already owned: {run_root}")
@@ -901,10 +945,17 @@ class ProjectPipeline:
         self.reused_modules = []
         self.invalidated_modules = []
         try:
+            from .native_plan import NativePlanError
             try:
-                if strategy == "auto":
+                if strategy in {"auto", "native-typed"}:
                     binding = self._checkpoint_binding(project)
                     binding["strategy"] = strategy
+                    if strategy == "native-typed":
+                        binding["native_sources"] = _digest({
+                            str(path.relative_to(self.repository)): _sha256(path)
+                            for root in ("native/engine", "native/bridge")
+                            for path in (self.repository / root).rglob("*") if path.is_file()
+                        })
                     self.checkpoint = Checkpoint(
                         run_root / "checkpoint.json", binding,
                         ["baseline", "candidate_search", "seven_gates"],
@@ -929,6 +980,9 @@ class ProjectPipeline:
                                 self.module_reuse = ModuleReuse(
                                     receipt.parent / "accepted", manifest, evidence["file_dependencies"],
                                 )
+                                if strategy == "native-typed":
+                                    report = self.module_reuse.accepted / "native-readback.json"
+                                    self.native_parent_engine = json.loads(report.read_text())["engine_sha256"]
                 project = self._prepare_external_dependencies(project, run_root)
                 result = self._run_impl(
                     activation_path, run_root, strategy=strategy, project=project
@@ -954,6 +1008,13 @@ class ProjectPipeline:
                     EventJournal(events).append("TERMINAL", {
                         "status": status, "diagnostic_kind": kind
                     })
+            except NativePlanError as error:
+                result = {"schema_version": 2, "status": error.status, "case_id": project.case_id,
+                          "reason": str(error), "declaration": error.declaration,
+                          "diagnostic_kind": str(error).split(":")[0], "accepted": False}
+                events = run_root / "events.jsonl"
+                if events.exists():
+                    EventJournal(events).append("TERMINAL", {"status": error.status})
             except Exception as error:
                 kind = "EVIDENCE_CONFLICT" if isinstance(error, EvidenceConflict) else type(error).__name__
                 result = {
@@ -1007,6 +1068,7 @@ class ProjectPipeline:
             self.stop_controller = None
             self.run_root = None
             self.module_reuse = None
+            self.native_parent_engine = None
 
     def _transformer_commit(self) -> str | None:
         from .source_identity import source_commit
@@ -1020,9 +1082,56 @@ class ProjectPipeline:
         strategy: str = "identity",
         project: Project | None = None,
     ) -> dict[str, object]:
-        if strategy not in {"identity", "redundant-em", "auto", "package-auto"}:
+        if strategy not in {"identity", "redundant-em", "auto", "package-auto", "native-typed"}:
             raise ProjectPipelineError(f"unsupported strategy: {strategy}")
         project = project or load_project(self.repository, activation_path)
+        native = strategy == "native-typed"
+        if project.native_fixed_stdlib_overlay and not native:
+            raise ProjectContractError("FIXED_STDLIB_OVERLAY_REQUIRES_NATIVE_TYPED")
+        baseline_project = project
+        if native:
+            from .native_materialize import qualified_name
+            from .native_plan import NativePlan, NativePlanError
+            activation = json.loads(project.activation_path.read_text())
+            if ((activation.get("track"), activation.get("mode"), activation.get("contract_mode"))
+                    != ("native", "SAME_STATEMENT", "full_contract")
+                    or project.profile != "NATIVE_CIC_STRICT" or project.baseline_uses_ambient_stdlib
+                    or project.external_load_paths != ((run_root / "external/Stdlib", "Stdlib"),)
+                    or not set(project.native_baseline_preloads) <= set(project.filtered_stdlib_modules)):
+                raise NativePlanError("UNSUPPORTED", "NATIVE_REQUIRES_FILTERED_STDLIB_AND_STRICT_PROFILE")
+            reserved = {"Corelib", "Stdlib", "Ltac2", "NativeObserver",
+                        *(f"B{i}" for i in range(21, 32))}
+            root_name = project.logical_root.split(".")[0]
+            if root_name in reserved and not (root_name == "Stdlib" and project.native_fixed_stdlib_overlay):
+                raise NativePlanError("UNSUPPORTED", "NATIVE_RESERVED_NAMESPACE")
+            if project.native_fixed_stdlib_overlay:
+                validate_fixed_stdlib_overlay(project, self.adapter.toolchain.stdlib)
+            qualified_name(project.logical_root)
+            if (not project.clients or len({client.source.name for client in project.clients}) != len(project.clients)
+                    or len({client.logical_module for client in project.clients}) != len(project.clients)):
+                raise NativePlanError("UNSUPPORTED", "NATIVE_FIXED_CLIENT_INVENTORY")
+            for item in project.files:
+                path = item.relative_path
+                if (path.is_absolute() or ".." in path.parts or path.suffix != ".v"
+                        or (project.logical_root + "." + ".".join(path.with_suffix("").parts))
+                        != item.logical_module):
+                    raise NativePlanError("UNSUPPORTED", "NATIVE_PROJECT_FILE_LAYOUT", item.logical_module)
+                qualified_name(item.logical_module)
+            for client in project.clients:
+                qualified_name(client.logical_module)
+                if client.logical_module != f"{client.logical_root}.{client.source.stem}":
+                    raise NativePlanError("UNSUPPORTED", "NATIVE_CLIENT_FILE_LAYOUT", client.logical_module)
+            for module in project.native_baseline_preloads:
+                qualified_name(module)
+            baseline_stdlib = (
+                (run_root / "external/BaselineStdlib").resolve()
+                if project.native_fixed_stdlib_overlay else self.adapter.toolchain.stdlib
+            )
+            baseline_project = replace(
+                project, external_load_paths=((baseline_stdlib, "Stdlib"),))
+            project = replace(project, native_baseline_preloads=())
+        elif project.native_baseline_preloads:
+            raise ProjectPipelineError("baseline-only imports require native-typed")
         workspace = RunWorkspace.create(run_root)
         journal = EventJournal(workspace.events)
         journal.append("CREATED", {"case_id": project.case_id})
@@ -1033,7 +1142,7 @@ class ProjectPipeline:
         baseline_sources, _, _ = self._materialize(project, baseline_root)
         baseline_build_started = self.budget.clock() if self.budget is not None else 0.0
         baseline_deps, _, baseline_compilations = self._compile_project(
-            project,
+            baseline_project,
             baseline_root,
             baseline_sources,
             ambient_stdlib=project.baseline_uses_ambient_stdlib,
@@ -1042,14 +1151,14 @@ class ProjectPipeline:
             self.budget.record_stage("baseline_build", baseline_build_started)
         baseline_audit_started = self.budget.clock() if self.budget is not None else 0.0
         baseline_audit = self._audit(
-            project,
+            baseline_project,
             baseline_root,
             workspace.diagnostics,
             "baseline",
             ambient_stdlib=project.baseline_uses_ambient_stdlib,
         )
         classical_before = self._classical_audit(
-            project,
+            baseline_project,
             baseline_root,
             ambient_stdlib=project.baseline_uses_ambient_stdlib,
         )
@@ -1063,9 +1172,31 @@ class ProjectPipeline:
 
         generation_started = self.budget.clock() if self.budget is not None else 0.0
         target_root = (workspace.staging / "theories").resolve()
-        target_sources, rewrite_count, candidate_attempts = self._materialize(
-            project, target_root, strategy=strategy
-        )
+        if native:
+            from .native_materialize import MaterializationError
+            target_root.mkdir()
+            native_plan = NativePlan(self.repository, self.adapter, project, baseline_project,
+                                     baseline_root, target_root, run_root / "native", self.budget,
+                                     installed_source=(self.adapter.toolchain.stdlib
+                                                       if project.native_fixed_stdlib_overlay else None))
+            if self.module_reuse is not None and self.native_parent_engine != native_plan.engine_hashes:
+                # The candidate and all its dependency observations are reissued
+                # when native artifacts differ, including across plugin ABIs.
+                self.module_reuse = None
+                if self.checkpoint is not None:
+                    self.checkpoint.invalidated_by.append("native_runtime_artifacts")
+                    self.checkpoint.save()
+            by_source = {baseline_root / item.relative_path: item for item in project.files}
+            try:
+                native_plan.record_module_dependencies(baseline_deps)
+                target_sources, rewrite_count, candidate_attempts = native_plan.materialize(
+                    [by_source[path] for path in baseline_deps.order])
+            except MaterializationError as error:
+                raise NativePlanError("UNSUPPORTED", str(error)) from error
+        else:
+            target_sources, rewrite_count, candidate_attempts = self._materialize(
+                project, target_root, strategy=strategy
+            )
         if self.budget is not None:
             self.budget.record_stage("candidate_materialization", generation_started)
         if self.checkpoint is not None:
@@ -1073,9 +1204,16 @@ class ProjectPipeline:
             self.checkpoint.save()
         compare_project_inventory(project, target_root)
         target_build_started = self.budget.clock() if self.budget is not None else 0.0
-        target_deps, target_order, target_compilations = self._compile_project(
-            project, target_root, target_sources, reuse=self.module_reuse
-        )
+        try:
+            target_deps, target_order, target_compilations = self._compile_project(
+                project, target_root, target_sources, reuse=self.module_reuse
+            )
+        except ProjectPipelineError as error:
+            if native:
+                for module in project.filtered_stdlib_modules:
+                    if f"Error: Cannot find library {module} in loadpath" in str(error):
+                        raise NativePlanError("BLOCKED", f"NATIVE_EXCLUDED_TARGET_DEPENDENCY {module}") from error
+            raise
         if self.budget is not None:
             self.budget.record_stage("target_build", target_build_started)
         target_audit_started = self.budget.clock() if self.budget is not None else 0.0
@@ -1111,7 +1249,12 @@ class ProjectPipeline:
 
         kernel_checks = []
         kernel_started = self.budget.clock() if self.budget is not None else 0.0
-        if len(project.files) > 20:
+        if native:
+            try:
+                native_evidence = native_plan.certify(run_root / "native", workspace.staging)
+            except MaterializationError as error:
+                raise NativePlanError("REJECTED", str(error)) from error
+        elif len(project.files) > 20:
             checked = self.adapter.check_many(
                 target_root,
                 project.logical_root,
@@ -1144,6 +1287,8 @@ class ProjectPipeline:
         for project_client in project.clients:
             client = client_root / project_client.source.name
             shutil.copy2(project_client.source, client)
+            if native and _sha256(client) != project_client.expected_sha256:
+                raise NativePlanError("BLOCKED", "NATIVE_STALE_CLIENT_SOURCE", project_client.logical_module)
             client_compile = self.adapter.compile(
                 client,
                 client_root,
@@ -1161,6 +1306,10 @@ class ProjectPipeline:
             client_compilations.append(client_compile)
         if self.budget is not None:
             self.budget.record_stage("clients", client_started)
+
+        if native:
+            native_checked, native_origins = native_plan.check_closure(workspace.staging, client_root)
+            kernel_checks.append(native_checked)
 
         removable_internal = set(
             project.contract.get("removable_internal_declarations", ())
@@ -1228,6 +1377,18 @@ class ProjectPipeline:
                 "method": "fixed client compilation/proof replay",
             },
         }
+        if native:
+            gates["G-TYPE"]["native_evidence_sha256"] = native_evidence["sha256"]
+            gates["G-ASSUMPTIONS"]["native_audited_declarations"] = native_evidence["declarations"]
+            gates["G-COVERAGE"]["native_audited_declarations"] = native_evidence["declarations"]
+            gates["G-CLOSURE"]["actual_artifacts"] = native_origins
+            gates["G-CLOSURE"]["native_evidence_sha256"] = _sha256(
+                workspace.staging / "native-closure.json")
+            external_artifacts = {**external_artifacts,
+                **{name: sha for name, sha in native_origins.items() if not name.startswith("target/")}}
+            for attempts in candidate_attempts.values():
+                for attempt in attempts:
+                    attempt["status"] = "ACCEPTED"
 
         relative_order = [
             str(path.relative_to(target_root)) for path in target_order
@@ -1314,7 +1475,9 @@ class ProjectPipeline:
             case_id=project.case_id,
             contract_sha256=_sha256(project.contract_path),
             profile_sha256=hashlib.sha256(project.profile.encode()).hexdigest(),
-            environment=self.adapter.versions(),
+            environment={**self.adapter.versions(),
+                         **({"native_installation_sha256": native_plan.toolchain_sha256,
+                             "native_lock_sha256": native_plan.lock_sha256} if native else {})},
             dependencies=external_artifacts,
             inputs={
                 str(item.relative_path): item.expected_sha256
@@ -1326,11 +1489,15 @@ class ProjectPipeline:
                 for item in project.clients
             },
             checker={"name": "rocq-cli", "version": "module-reuse-v1",
+                     **({"native_codec": "native-term-v2", "native_gates_sha256": _digest(gates)}
+                        if native else {}),
                      "implementation_sha256": _digest({
                          path.name: _sha256(path) for path in Path(__file__).parent.glob("*.py")
                      })},
         )
         result["generation"] = manifest.as_dict()
+        if native:
+            result["native"] = native_evidence
         scope = OutcomeScope(
             _digest({"inputs": manifest.inputs, "dependencies": manifest.dependencies,
                      "environment": manifest.environment, "clients": manifest.clients}),
@@ -1358,6 +1525,7 @@ class ProjectPipeline:
                 "classical_dependency": result["classical_dependency"],
                 "inventory": result["inventory"],
                 "file_dependencies": result["file_dependencies"],
+                **({"native": native_evidence} if native else {}),
             },
         )
         workspace.accepted.symlink_to(
@@ -1371,4 +1539,3 @@ class ProjectPipeline:
         )
         journal.append("TERMINAL", {"status": "VERIFIED"})
         return result
-

@@ -1,0 +1,46 @@
+{
+  "schema_version": 2,
+  "case_id": "native-typed-transport-test",
+  "classification": "artificial_classical_dependency",
+  "track": "native",
+  "mode": "SAME_STATEMENT",
+  "contract_mode": "full_contract",
+  "logical_root": "B33Pilot",
+  "source_root": "tests/native/transport/input",
+  "profile": "NATIVE_CIC_STRICT",
+  "native_baseline_preloads": [
+    "Stdlib.Logic.Classical_Prop"
+  ],
+  "external_dependencies": [
+    {
+      "kind": "filtered_toolchain_stdlib",
+      "excluded_modules": [
+        "Stdlib.Logic.Classical_Prop"
+      ]
+    }
+  ],
+  "classical_audit_declarations": [
+    "B33Pilot.Example.mixed_forward",
+    "B33Pilot.Consumer.follower",
+    "B33Pilot.Consumer.preserved_truth"
+  ],
+  "files": [
+    {
+      "path": "Example.v",
+      "logical_module": "B33Pilot.Example",
+      "sha256": "733931eaad4aae6e2f644e360d578e9a4b96151ab8d1c46122b792041a782c55"
+    },
+    {
+      "path": "Consumer.v",
+      "logical_module": "B33Pilot.Consumer",
+      "sha256": "44681931f8545cf47996383b9706bb3ee0801c32e217e54be22a24a223511a3b"
+    }
+  ],
+  "clients": [
+    {
+      "path": "tests/native/transport/client.v",
+      "sha256": "74d36ee6e5485dbb639490241150430bf702a1809ac37c0744dfc9bfe236a72d",
+      "logical_module": "Client.client"
+    }
+  ]
+}

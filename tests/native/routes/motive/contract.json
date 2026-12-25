@@ -1,0 +1,10 @@
+{
+  "schema_version": 2,
+  "case_id": "b34-motive",
+  "required_declaration_count": 2,
+  "required_setting_count": 4,
+  "allowed_global_assumptions": [],
+  "computation_obligations": [
+    "fixed client uses the actual same-name downstream proof"
+  ]
+}

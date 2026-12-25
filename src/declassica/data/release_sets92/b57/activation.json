@@ -1,0 +1,30 @@
+{
+  "schema_version": 2,
+  "case_id": "b57-sincl-add-x-natural-development",
+  "classification": "natural_development_regression",
+  "track": "native",
+  "mode": "SAME_STATEMENT",
+  "contract_mode": "full_contract",
+  "logical_root": "Stdlib.Sets",
+  "source_root": "src/declassica/data/selective_sets92/b57/source",
+  "profile": "NATIVE_CIC_STRICT",
+  "native_fixed_stdlib_overlay": true,
+  "external_dependencies": [],
+  "classical_audit_declarations": [
+    "Stdlib.Sets.Powerset_Classical_facts.sincl_add_x"
+  ],
+  "files": [
+    {
+      "path": "Powerset_Classical_facts.v",
+      "logical_module": "Stdlib.Sets.Powerset_Classical_facts",
+      "sha256": "e7948089678677bda4922da5afc690de62ba55c8fe5d2995682646e3245c20e2"
+    }
+  ],
+  "clients": [
+    {
+      "path": "src/declassica/data/selective_sets92/b57/Client.v",
+      "logical_module": "Client.Client",
+      "sha256": "fb6e45389f40bed18622834749946ae0a61b6638c7e9bf7ff448c20c4eaade50"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "schema_version": 2,
+  "case_id": "b34-motive",
+  "classification": "artificial_classical_dependency",
+  "track": "native",
+  "mode": "SAME_STATEMENT",
+  "contract_mode": "full_contract",
+  "logical_root": "B34Motive",
+  "source_root": "tests/native/routes/motive/input",
+  "profile": "NATIVE_CIC_STRICT",
+  "native_baseline_preloads": [
+    "Stdlib.Logic.Classical_Prop"
+  ],
+  "external_dependencies": [
+    {
+      "kind": "filtered_toolchain_stdlib",
+      "excluded_modules": [
+        "Stdlib.Logic.Classical_Prop"
+      ]
+    }
+  ],
+  "classical_audit_declarations": [
+    "B34Motive.Example.subject",
+    "B34Motive.Downstream.follower"
+  ],
+  "files": [
+    {
+      "path": "Downstream.v",
+      "logical_module": "B34Motive.Downstream",
+      "sha256": "345cec7707f6c1e36c148fca54e9c65793cc773a2a82bb5b8ae5457fbc24d3dc"
+    },
+    {
+      "path": "Example.v",
+      "logical_module": "B34Motive.Example",
+      "sha256": "03036c3f8ae06b3ca904fa86cbe36a2a4e69bb2f9b0b54813483f7cb6a7d7286"
+    }
+  ],
+  "clients": [
+    {
+      "path": "tests/native/routes/motive/Client.v",
+      "logical_module": "Client.Client",
+      "sha256": "9e98edbd6ac8f0ad00a4ec5344d6210d9c426627201a96f76f99a0c5a476e2aa"
+    }
+  ]
+}
