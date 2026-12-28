@@ -86,11 +86,17 @@ def _level(raw):
 
 
 def decode_term(tree: list, *, codec: str = "native-term-v1",
-                initial_scope: tuple[str, ...] = ()) -> NativeTerm:
+                initial_scope: tuple[str, ...] = (),
+                named_scope: tuple[str, ...] = ()) -> NativeTerm:
     if codec not in {"native-term-v1", NATIVE_CODEC}:
         raise MaterializationError("NATIVE_TERM_SCHEMA")
     if any(not name.isidentifier() or "." in name for name in initial_scope):
         raise MaterializationError("NATIVE_SECTION_BINDER")
+    if (len(named_scope) != len(set(named_scope))
+            or any(not name or name[0] == "'" or "." in name
+                   or not name.replace("'", "_").isidentifier()
+                   for name in named_scope)):
+        raise MaterializationError("NATIVE_NAMED_BINDER")
     references: set[Reference] = set()
     fuel = 120000
 
@@ -137,7 +143,7 @@ def decode_term(tree: list, *, codec: str = "native-term-v1",
 
     def binder_name(scope):
         index = len(scope)
-        while f"d{index}" in scope:
+        while f"d{index}" in scope or f"d{index}" in named_scope:
             index += 1
         return f"d{index}"
 
@@ -180,6 +186,11 @@ def decode_term(tree: list, *, codec: str = "native-term-v1",
             if index > len(scope):
                 raise MaterializationError("NATIVE_OPEN_TERM")
             return (tag, index), scope[-index]
+        if tag == "var" and len(args) == 1 and named_scope:
+            name = _name_hex(args[0])
+            if name not in named_scope:
+                raise MaterializationError("NATIVE_OPEN_NAMED_TERM")
+            return (tag, name), name
         ref_length = {"const": 2, "ind": 3, "ctor": 4}[tag] if tag in {"const", "ind", "ctor"} else None
         if ref_length is not None and len(args) == ref_length + (codec == NATIVE_CODEC):
             name, canonical_name = map(_name_hex, args[:2])
@@ -225,7 +236,10 @@ def decode_term(tree: list, *, codec: str = "native-term-v1",
             recursive = int_value(args[0])
             rel = relevant(args[1])
             typ_raw, body_raw = args[2:]
-            fix_name = f"f{len(scope)}"
+            fix_index = len(scope)
+            while f"f{fix_index}" in scope or f"f{fix_index}" in named_scope:
+                fix_index += 1
+            fix_name = f"f{fix_index}"
             typ, _ = child(typ_raw)
             body, _ = child(body_raw, (fix_name,))
             type_scope = scope
@@ -382,9 +396,51 @@ class ProofSpan:
     section_context_unknown: bool = False
 
 
+def _section_type_in_local_context(term: tuple,
+                                   processed: tuple[SectionBinder, ...]) -> tuple:
+    """Reindex discharged assumptions past preserved Section definitions."""
+    assumptions = tuple(i for i, binder in enumerate(processed)
+                        if binder.kind == "assumption")
+
+    def walk(node, depth):
+        if type(node) is not tuple or not node:
+            raise MaterializationError("NATIVE_SECTION_BINDER_TYPE")
+        tag = node[0]
+        if tag == "rel" and len(node) == 2:
+            if node[1] <= depth:
+                return node
+            index = node[1] - depth
+            if index > len(assumptions):
+                raise MaterializationError("NATIVE_SECTION_BINDER_TYPE")
+            return ("rel", depth + len(processed) - assumptions[-index])
+        if tag in {"prod", "lambda"} and len(node) == 4:
+            return (tag, node[1], walk(node[2], depth), walk(node[3], depth + 1))
+        if tag == "let" and len(node) == 5:
+            return (tag, node[1], walk(node[2], depth), walk(node[3], depth),
+                    walk(node[4], depth + 1))
+        if tag == "app" and len(node) == 3:
+            return (tag, walk(node[1], depth), tuple(walk(arg, depth) for arg in node[2]))
+        if tag == "cast" and len(node) == 4:
+            return (tag, node[1], walk(node[2], depth), walk(node[3], depth))
+        if tag == "fix" and len(node) == 5:
+            return (tag, node[1], node[2], walk(node[3], depth), walk(node[4], depth + 1))
+        if tag == "case" and len(node) == 13:
+            branches = tuple((ctor, annotations, walk(branch, depth + len(annotations)))
+                             for ctor, annotations, branch in node[10])
+            return (*node[:5], tuple(walk(arg, depth) for arg in node[5]), node[6],
+                    node[7], walk(node[8], depth + len(node[6])),
+                    walk(node[9], depth), branches, *node[11:])
+        return node
+
+    return walk(term, 0)
+
+
 def render_section_body(body: NativeTerm, public_type: NativeTerm,
                         binders: tuple[SectionBinder, ...],
-                        source_body: NativeTerm | None = None) -> str:
+                        source_body: NativeTerm | None = None, *,
+                        local_references: tuple[SectionLocalReference, ...] = (),
+                        target_span: ProofSpan | None = None,
+                        target_canonical: str | None = None) -> str:
     """Render a kernel-typed outer telescope under parser-identified Section binders.
 
     Rocq compilation and the strict post-discharge body comparison remain mandatory.
@@ -392,15 +448,19 @@ def render_section_body(body: NativeTerm, public_type: NativeTerm,
     if body.raw_tree is None or public_type.raw_tree is None:
         raise MaterializationError("NATIVE_SECTION_RAW_TERM")
     proof, typ = body.raw_tree, public_type.raw_tree
+    full_type = typ
     original = source_body.raw_tree if source_body is not None else None
     names = []
+    processed: list[SectionBinder] = []
     for binder in binders:
         if not binder.name.isidentifier() or binder.name in names:
             raise MaterializationError("NATIVE_SECTION_BINDER_TYPE")
         if binder.kind == "assumption":
             if (len(proof) != 4 or proof[0] != "lambda"
                     or len(typ) != 4 or typ[0] != "prod"
-                    or proof[1:3] != typ[1:3]):
+                    or proof[1] != typ[1]
+                    or proof[2] != _section_type_in_local_context(typ[2],
+                                                                  tuple(processed))):
                 raise MaterializationError("NATIVE_SECTION_BINDER_TYPE")
             if original is not None:
                 if len(original) != 4 or original[0] != "lambda" or original[1:3] != proof[1:3]:
@@ -415,6 +475,13 @@ def render_section_body(body: NativeTerm, public_type: NativeTerm,
         else:
             raise MaterializationError("NATIVE_SECTION_BINDER_KIND")
         names.append(binder.name)
+        processed.append(binder)
+    if local_references or target_span is not None or target_canonical is not None:
+        if target_span is None or target_canonical is None:
+            raise MaterializationError("NATIVE_SECTION_REFERENCE_ORIGIN")
+        proof = _localize_section_references(proof, full_type, tuple(binders),
+                                             local_references, target_span,
+                                             target_canonical)
     def thaw(value):
         return list(map(thaw, value)) if type(value) is tuple else value
     return decode_term(thaw(proof), codec=body.codec,
@@ -428,6 +495,116 @@ class SourceDeclaration:
     start: int
     end: int
     proof: ProofSpan | None
+
+
+@dataclass(frozen=True)
+class SectionLocalReference:
+    """Earlier source declaration and its independently read kernel object."""
+
+    source: SourceDeclaration
+    external: NativeDeclaration
+
+
+def _localize_section_references(proof: tuple, target_type: tuple,
+                                 binders: tuple[SectionBinder, ...],
+                                 references: tuple[SectionLocalReference, ...],
+                                 target_span: ProofSpan,
+                                 target_canonical: str) -> tuple:
+    """Remove verified discharged Section arguments from same-source references.
+
+    This operates on the kernel term tree. Rocq must then typecheck the source,
+    and the discharged real opaque body must equal the unmodified candidate.
+    """
+    qualified_name(target_canonical)
+    suffix = "." + target_span.declaration
+    if not target_canonical.endswith(suffix):
+        raise MaterializationError("NATIVE_SECTION_REFERENCE_ORIGIN")
+    module = target_canonical[:-len(suffix)]
+    if not module:
+        raise MaterializationError("NATIVE_SECTION_REFERENCE_ORIGIN")
+    configured = {}
+    for reference in references:
+        source, external = reference.source, reference.external
+        prior = source.proof
+        if (prior is None or source.kind != "proof" or "." in source.name
+                or prior.declaration != source.name
+                or prior.header_start != source.start or prior.end > source.end
+                or source.end > target_span.header_start
+                or prior.source_sha256 != target_span.source_sha256
+                or prior.section_context_unknown
+                or prior.section_binders != binders[:len(prior.section_binders)]
+                or external.canonical != module + "." + source.name
+                or external.public_type.raw_tree is None
+                or external.public_type.codec != NATIVE_CODEC
+                or external.constraints):
+            raise MaterializationError("NATIVE_SECTION_REFERENCE_ORIGIN")
+        if external.canonical in configured:
+            raise MaterializationError("NATIVE_SECTION_REFERENCE_DUPLICATE")
+        # Compare each generalized parameter with the actual target telescope.
+        # Local definitions are checked by render_section_body and do not
+        # become declaration arguments at Section discharge.
+        external_type = external.public_type.raw_tree
+        local_type = target_type
+        parameters = []
+        for index, binder in enumerate(prior.section_binders):
+            if binder.kind == "definition":
+                continue
+            if (len(external_type) != 4 or external_type[0] != "prod"
+                    or len(local_type) != 4 or local_type[0] != "prod"
+                    or external_type[1:3] != local_type[1:3]):
+                raise MaterializationError("NATIVE_SECTION_REFERENCE_TYPE")
+            parameters.append(index)
+            external_type, local_type = external_type[3], local_type[3]
+        configured[external.canonical] = (source.name, tuple(parameters))
+
+    def walk(node, depth):
+        if type(node) is not tuple or not node:
+            raise MaterializationError("NATIVE_SECTION_REFERENCE_SHAPE")
+        tag = node[0]
+        if tag == "app" and len(node) == 3:
+            head, args = node[1:]
+            if type(head) is tuple and len(head) == 4 and head[0] == "const":
+                canonical_name = bytes.fromhex(head[2]).decode("utf-8")
+                if canonical_name.startswith(module + ".") and canonical_name not in configured:
+                    raise MaterializationError("NATIVE_SECTION_REFERENCE_UNLISTED")
+                if canonical_name in configured:
+                    name, parameters = configured[canonical_name]
+                    if (head[3] != ((), (), "") or len(args) < len(parameters)):
+                        raise MaterializationError("NATIVE_SECTION_REFERENCE_UNIVERSE")
+                    expected = tuple(("rel", depth + len(binders) - index)
+                                     for index in parameters)
+                    if args[:len(parameters)] != expected:
+                        raise MaterializationError("NATIVE_SECTION_REFERENCE_BINDER")
+                    local = ("const", name.encode("utf-8").hex(), head[2], head[3])
+                    remaining = tuple(walk(arg, depth) for arg in args[len(parameters):])
+                    return ("app", local, remaining) if remaining else local
+            return ("app", walk(head, depth), tuple(walk(arg, depth) for arg in args))
+        if tag == "const" and len(node) == 4:
+            canonical_name = bytes.fromhex(node[2]).decode("utf-8")
+            if canonical_name in configured:
+                raise MaterializationError("NATIVE_SECTION_REFERENCE_ARITY")
+            if canonical_name.startswith(module + "."):
+                raise MaterializationError("NATIVE_SECTION_REFERENCE_UNLISTED")
+            return node
+        if tag in {"prod", "lambda"} and len(node) == 4:
+            return (tag, node[1], walk(node[2], depth), walk(node[3], depth + 1))
+        if tag == "let" and len(node) == 5:
+            return (tag, node[1], walk(node[2], depth), walk(node[3], depth),
+                    walk(node[4], depth + 1))
+        if tag == "fix" and len(node) == 5:
+            return (tag, node[1], node[2], walk(node[3], depth),
+                    walk(node[4], depth + 1))
+        if tag == "cast" and len(node) == 4:
+            return (tag, node[1], walk(node[2], depth), walk(node[3], depth))
+        if tag == "case" and len(node) == 13:
+            branches = tuple((ctor, annotations, walk(branch, depth + len(annotations)))
+                             for ctor, annotations, branch in node[10])
+            return (*node[:5], tuple(walk(arg, depth) for arg in node[5]), node[6],
+                    node[7], walk(node[8], depth + len(node[6])),
+                    walk(node[9], depth), branches, *node[11:])
+        return node
+
+    return walk(proof, 0)
 
 
 def source_declarations(source: bytes, log: str) -> dict[str, SourceDeclaration]:
@@ -577,11 +754,15 @@ def replace_proofs(source: bytes, updates: list[tuple]) -> bytes:
     actual_hash = digest(source)
     last = len(source)
     for update in sorted(updates, key=lambda item: item[0].start, reverse=True):
-        if len(update) not in {2, 3, 4}:
+        if len(update) not in {2, 3, 4, 6}:
             raise MaterializationError("NATIVE_SECTION_REPLAY_ARGUMENTS")
         span, body = update[:2]
         public_type = update[2] if len(update) >= 3 else None
-        source_body = update[3] if len(update) == 4 else None
+        source_body = update[3] if len(update) >= 4 else None
+        local_references = update[4] if len(update) == 6 else ()
+        target_canonical = update[5] if len(update) == 6 else None
+        if len(update) == 6 and not span.section_binders:
+            raise MaterializationError("NATIVE_SECTION_REFERENCE_ORIGIN")
         if (span.source_sha256 != actual_hash
                 or not 0 <= span.header_start < span.header_end <= span.start <= span.end <= last
                 or digest(source[span.header_start:span.header_end]) != span.header_sha256
@@ -593,7 +774,10 @@ def replace_proofs(source: bytes, updates: list[tuple]) -> bytes:
             if (not 0 <= binder.start < binder.end <= span.header_start
                     or digest(source[binder.start:binder.end]) != binder.command_sha256):
                 raise MaterializationError("NATIVE_SECTION_CONTEXT_STALE")
-        rendered = (render_section_body(body, public_type, span.section_binders, source_body)
+        rendered = (render_section_body(body, public_type, span.section_binders, source_body,
+                                        local_references=local_references,
+                                        target_span=span if len(update) == 6 else None,
+                                        target_canonical=target_canonical)
                     if span.section_binders and public_type is not None
                     else body.gallina)
         if span.section_binders and public_type is None:

@@ -6,12 +6,22 @@ import unittest
 
 from declassica.native_dependencies import (CLASSIC, assumption_paths,
                                             bind_declaration_evidence,
+                                            dependency_graph_diagnostics,
                                             read_dependency_graph,
                                             reconstruction_frontier)
 from declassica.native_materialize import (NativeDeclaration, NativeTerm, Reference)
 
 
 class DependenciesTest(unittest.TestCase):
+    def test_partial_graph_diagnostics_never_certify_absence(self):
+        graph = {"budget_complete": False, "nodes": {"A.root": "opaque",
+                 "A.classic": "assumption"},
+                 "edges": [("body_term", "A.root", "A.missing")]}
+        result = dependency_graph_diagnostics(graph)
+        self.assertFalse(result["complete"])
+        self.assertEqual(result["pending_sample"], ["A.missing"])
+        self.assertEqual(result["observed_assumptions"], ["A.classic"])
+
     def test_bound_declaration_separates_direct_inherited_and_basis_paths(self):
         def term(*references):
             return NativeTerm(("prop",), frozenset(references), "Prop", "native-term-v2")

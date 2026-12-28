@@ -10,12 +10,13 @@ import shutil
 from .checkpoint import atomic_json
 from .graph import DependencyEdge, DependencyKind, EvidenceOrigin, LazyDependencyGraph
 from .native_engine import NativeEngineError, build_engine
-from .native_dependencies import (CLASSIC, assumption_paths,
+from .native_dependencies import (CLASSIC, assumption_paths, dependency_graph_diagnostics,
                                   bind_declaration_evidence,
                                   read_dependency_graph, reconstruction_frontier)
 from .native_materialize import (MaterializationError, NativeDeclaration, ProofSpan,
                                  NATIVE_CODEC, source_declarations, match_source_inventory, qualified_name,
                                  read_declaration, replace_proofs)
+from .native_subproof import unique_changed_subtree
 from .native_protocol import canonical, digest, validate_binding
 from .native_reconstruction import (ReconstructionError, classical_uses,
                                     classical_dependency_sites,
@@ -125,6 +126,14 @@ class NativePlan:
         self.records: dict[str, PlannedProof] = {}
         self.source_dependency_evidence: dict[str, dict] = {}
         self.module_loads: dict[str, list[str]] = {}
+        self.structure_plan: dict | None = None
+        self.local_region_plans: dict[str, dict] = {}
+        self.target_actuals: dict[str, NativeDeclaration] = {}
+        self.target_dependency_graphs: dict[str, dict] = {}
+        self.local_proposals: dict[str, object] = {}
+        self.target_preloads: set[str] = set()
+        if (project.native_local_execution and adapter.toolchain.expected["rocq"] != "9.2.0"):
+            raise NativePlanError("UNSUPPORTED", "NATIVE_LOCAL_FIXED_92_SCOPE")
 
         lock_path = repository / "toolchains/native-dev.lock.json"
         try:
@@ -132,7 +141,8 @@ class NativePlan:
             if Toolchain.from_lock(lock_path) != adapter.toolchain:
                 raise ValueError("native compiler configuration differs from the pinned lock")
             validate_installation(lock)
-            self.engine = build_engine(repository, adapter.toolchain, work / "engine", budget=budget)
+            self.engine = build_engine(repository, adapter.toolchain, work / "engine", budget=budget,
+                                       local_solver=project.native_local_execution)
         except (ValueError, OSError, NativeEngineError) as error:
             raise NativePlanError("UNSUPPORTED", str(error)) from error
         self.engine_hashes = {
@@ -146,10 +156,15 @@ class NativePlan:
         self.policy_sha256 = digest(canonical({"route": "B57.DriverSynthesis.first/final/audit",
                                                "term_fuel": 18000,
                                                "quote_nodes": 120000,
-                                               "quote_depth": 256}))
+                                               "quote_depth": 256,
+                                               **({"local_route": "B81-T5-R.typed-project-suffix.v1"}
+                                                  if project.native_local_execution else {})}))
         self.codec_sha256 = digest(canonical({
             "transport.ml": _hash(repository / "native/bridge/transport.ml"),
             "native_materialize.py": _hash(Path(__file__).with_name("native_materialize.py")),
+            **({"native_local_execution.py": _hash(Path(__file__).with_name("native_local_execution.py")),
+                "native_subproof.py": _hash(Path(__file__).with_name("native_subproof.py"))}
+               if project.native_local_execution else {}),
         }))
         self.engine_sha256 = digest(canonical(self.engine_hashes))
         self.plugin_sha256 = digest(canonical({
@@ -261,11 +276,12 @@ class NativePlan:
                     "source_vo": str(source_vo), "source_vo_sha256": origins[key],
                     "checked_origins": origins, "trace_sha256": digest(trace.encode())})
 
-    def _inspect(self, directory, module, declaration, *, source_side, transparent=False):
+    def _inspect(self, directory, module, declaration, *, source_side, transparent=False,
+                 include_target_graph=False):
         path = directory / ("SourceInspection.v" if source_side else "TargetInspection.v")
-        dependency_import = _DEPENDENCY_INSPECTION if source_side else ""
+        dependency_import = _DEPENDENCY_INSPECTION if source_side or include_target_graph else ""
         dependency_goal = (f"Goal True. dependency_graph constr:({declaration}); exact I. Qed.\n"
-                           if source_side else "")
+                           if source_side or include_target_graph else "")
         emit_command = (f'emit_preserved "actual" constr:({declaration}); exact I. Qed.\n'
                         if transparent else
                         f'emit "actual" constr:({declaration}) constr:({declaration}) false; exact I. Qed.\n')
@@ -382,6 +398,7 @@ class NativePlan:
         report = {"converted_frontier": frontier, "inspected_constants": constants,
                   "excluded_modules_references": excluded, "transitive_assumptions": items,
                   "declaration_graph": graph, "remaining_classical_paths": remaining_classical_paths,
+                  "graph_diagnostics": dependency_graph_diagnostics(graph) if graph else None,
                   "classical_dependency_sites": discovery,
                   "source_guided_scopes": source_guided_scopes,
                   "typed_site_probes": typed_probes,
@@ -487,6 +504,31 @@ class NativePlan:
             raise NativePlanError("REJECTED", "NATIVE_PROPOSAL_ROUTE_EVIDENCE", declaration)
         return candidate, digest(log.encode()), request, routes[0]
 
+    def _propose_local(self, directory, module, declaration, original, span, source, ast_log):
+        """Try the bounded typed local route before whole-proof reconstruction."""
+        from .native_local_execution import LocalExecutionError, execute_local
+        try:
+            proposal = execute_local(self.engine, source, module, declaration, original,
+                                     span, ast_log, directory / "local-execution", self.budget,
+                                     project_root=(self.baseline if self.installed_source is None else None),
+                                     logical_root=self.project.logical_root,
+                                     stdlib_root=self.project.external_load_paths[0][0])
+        except LocalExecutionError as error:
+            raise NativePlanError("UNSUPPORTED", str(error), declaration) from error
+        if proposal is None:
+            atomic_json(directory / "local-route.json", {"status": "NO_TYPED_LOCAL_CANDIDATE"})
+            return None
+        self.target_preloads.update(proposal.added_modules)
+        atomic_json(directory / "local-route.json", {
+            "status": "TYPED_LOCAL_PROPOSED", "start": proposal.start, "end": proposal.end,
+            "goal_sha256": proposal.goal_sha256,
+            "local_term_sha256": proposal.local_term_sha256,
+            "expected_body_sha256": proposal.expected.body.sha256,
+            "added_modules": proposal.added_modules,
+            "selection": asdict(proposal.selection),
+        })
+        return proposal
+
     def materialize(self, file_order):
         if {item.source.resolve() for item in self.project.files} & {
             (self.target / item.relative_path).resolve() for item in self.project.files
@@ -514,6 +556,7 @@ class NativePlan:
             source_origin_sha256 = _hash(item_dir / "source-origin.json")
             source_origin = json.loads((item_dir / "source-origin.json").read_text())
             updates = []
+            local_updates = []
             for ordinal, decl in enumerate(file.inventory.declarations):
                 name = qualified_name(decl.id.qualified)
                 span_key = ".".join((*decl.module_path, decl.id.name))
@@ -524,6 +567,7 @@ class NativePlan:
                 original = read_declaration(before_log, "actual")
                 if original.canonical != name or original.user != name:
                     raise NativePlanError("UNSUPPORTED", "NATIVE_SOURCE_IDENTITY", name)
+                source_graph = None
                 try:
                     source_graph = read_dependency_graph(before_log)
                     bound = bind_declaration_evidence(
@@ -535,8 +579,22 @@ class NativePlan:
                         basis_axioms=set(self.project.contract.get("native_ambient_axioms", ())),
                         expected_root_status="transparent" if spans[span_key] is None else "opaque")
                 except ValueError as error:
+                    atomic_json(proof_work / "source-graph-diagnostics.json",
+                                dependency_graph_diagnostics(source_graph)
+                                if source_graph is not None else {"readback_error": str(error)})
                     raise NativePlanError("UNSUPPORTED", str(error), name) from error
                 self.source_dependency_evidence[name] = bound
+                if self.project.native_local_planning and spans[span_key] is not None:
+                    from .native_local_regions import plan_local_regions
+                    forbidden = {identity for identity, status in source_graph["nodes"].items()
+                                 if status == "assumption"}
+                    if forbidden:
+                        local_plan = plan_local_regions(
+                            (self.baseline / file.relative_path).read_bytes(), spans[span_key],
+                            (item_dir / "span/native-spans.txt").read_text(), original,
+                            source_graph, forbidden)
+                        self.local_region_plans[name] = local_plan
+                        atomic_json(proof_work / "local-region-plan.json", local_plan)
                 _native_edges(graph, original)
                 local_deps = {edge.target for edge in graph.edges() if edge.source == name
                               and edge.target in names}
@@ -565,14 +623,27 @@ class NativePlan:
                         continue
                     if span is None:
                         raise NativePlanError("UNSUPPORTED", "NATIVE_SOURCE_PROOF_SPAN", name)
-                    try:
-                        candidate, evidence, request, route = self._propose(
-                            proof_work, module, name, original, span, source_vo_sha256,
-                            self._guided_references(original, source_graph))
-                    except NativePlanError:
-                        if audit_sha is None:
-                            self._dependency_audit(proof_work, module, original, planned)
-                        raise
+                    local = None
+                    if self.project.native_local_execution:
+                        fixed_source = (self.source_root / Path(*module.split(".")[1:]).with_suffix(".v")
+                                        if self.installed_source else self.baseline / file.relative_path)
+                        local = self._propose_local(
+                            proof_work, module, name, original, span, fixed_source.read_bytes(),
+                            (item_dir / "span/native-spans.txt").read_text())
+                    if local is not None:
+                        candidate, route = local.expected, "LocalTypedSource"
+                        evidence, request = _hash(proof_work / "local-route.json"), None
+                        self.local_proposals[name] = local
+                        local_updates.append(local)
+                    else:
+                        try:
+                            candidate, evidence, request, route = self._propose(
+                                proof_work, module, name, original, span, source_vo_sha256,
+                                self._guided_references(original, source_graph))
+                        except NativePlanError:
+                            if audit_sha is None:
+                                self._dependency_audit(proof_work, module, original, planned)
+                            raise
                     if _hash(source_vo) != source_vo_sha256:
                         raise NativePlanError("BLOCKED", "NATIVE_STALE_SOURCE_VO", name)
                     disposition = "CONVERTED"
@@ -581,14 +652,16 @@ class NativePlan:
                             module_name = reference.user.rsplit(".", 1)[0]
                             if (reference.canonical == name
                                 or reference.user.split(".")[0] in {
-                                    *(f"B{i}" for i in range(21, 32)), "NativeObserver",
+                                    *(f"B{i}" for i in range(21, 32)), "B75", "B81", "NativeObserver",
                                 }
                                 or module_name in self.project.filtered_stdlib_modules):
                                 raise NativePlanError("BLOCKED", "NATIVE_UNRESOLVED_OR_FORBIDDEN_REFERENCE", name)
-                    updates.append((span, candidate.body, candidate.public_type, original.body))
+                    if local is None:
+                        updates.append((span, candidate.body, candidate.public_type, original.body))
                     converted += 1
                     attempts.setdefault(module, []).append(
-                        {"candidate_id": "native-typed", "status": "PROPOSED", "declaration": name})
+                        {"candidate_id": route if local is not None else "native-typed",
+                         "status": "PROPOSED", "declaration": name})
                 if disposition != "PRESERVED":
                     planned.add(name)
                 self.records[name] = PlannedProof(module, name, original, candidate, span,
@@ -596,7 +669,20 @@ class NativePlan:
                                                   request, route, audit_sha, source_origin_sha256)
             target = self.target / file.relative_path
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(replace_proofs((self.baseline / file.relative_path).read_bytes(), updates))
+            original_source = (self.baseline / file.relative_path).read_bytes()
+            if local_updates:
+                from .native_local_execution import merge_replays
+                target.write_bytes(merge_replays(original_source, updates, local_updates))
+            else:
+                target.write_bytes(replace_proofs(original_source, updates))
+        if self.project.native_structure_plan:
+            from .native_structure_plan import regeneration_plan
+            try:
+                self.structure_plan = regeneration_plan(
+                    self.project.files, self.module_loads, self.records, self.baseline)
+            except ValueError as error:
+                raise NativePlanError("BLOCKED", str(error)) from error
+            atomic_json(self.work / "structure-regeneration-plan.json", self.structure_plan)
         return tuple(self.target / file.relative_path for file in self.project.files), converted, attempts
 
     def certify(self, work, staging):
@@ -612,7 +698,8 @@ class NativePlan:
             directory = proof_dir / f"proof-{index}"
             directory.mkdir()
             log = self._inspect(directory, record.module, name, source_side=False,
-                                transparent=record.span is None)
+                                transparent=record.span is None,
+                                include_target_graph=self.project.native_lemma_index)
             actual = read_declaration(log, "actual")
             if ("DECLASSICA_AXIOMS_EMPTY" not in log.splitlines()
                     or actual.canonical != name or actual.user != name
@@ -621,6 +708,20 @@ class NativePlan:
                     or actual.body_type.tree != record.expected.body_type.tree
                     or actual.body.tree != record.expected.body.tree):
                 raise NativePlanError("REJECTED", "NATIVE_ACTUAL_READBACK_OR_ASSUMPTIONS", name)
+            if name in self.local_proposals:
+                try:
+                    changed_path = unique_changed_subtree(record.source.body.tree,
+                                                           actual.body.tree)
+                except MaterializationError as error:
+                    raise NativePlanError("REJECTED", str(error), name) from error
+            else:
+                changed_path = None
+            if self.project.native_lemma_index:
+                self.target_actuals[name] = actual
+                try:
+                    self.target_dependency_graphs[name] = read_dependency_graph(log)
+                except ValueError as error:
+                    raise NativePlanError("REJECTED", "NATIVE_TARGET_DEPENDENCY_GRAPH", name) from error
             _native_edges(target_graph, actual)
             _native_edges(source_graph, record.source)
             ledger[name] = {
@@ -636,6 +737,10 @@ class NativePlan:
                 "dependency_audit_sha256": record.dependency_audit_sha256,
                 "request_sha256": record.request_sha256,
                 "readback_sha256": digest(log.encode()),
+                **({"local_changed_subtree_path": changed_path,
+                    "local_source_region": [self.local_proposals[name].start,
+                                            self.local_proposals[name].end]}
+                   if changed_path is not None else {}),
             }
         for name, row in ledger.items():
             row["target_dependency_vo_sha256"] = {
@@ -652,6 +757,14 @@ class NativePlan:
             "target_edges": [asdict(edge) for edge in target_graph.edges()],
             "source_dependency_evidence": self.source_dependency_evidence,
             "module_load_dependencies_sha256": _hash(self.work / "module-load-dependencies.json"),
+            **({"structure_regeneration_plan": self.structure_plan}
+               if self.structure_plan is not None else {}),
+            **({"local_region_plans": self.local_region_plans}
+               if self.project.native_local_planning else {}),
+            **({"local_route_scope": "existing contract gates only; no new acceptance scope"}
+               if self.local_proposals else {}),
+            **({"local_target_preloads": sorted(self.target_preloads)}
+               if self.local_proposals else {}),
         }
         atomic_json(staging / "native-readback.json", report)
         return {"path": "native-readback.json", "sha256": _hash(staging / "native-readback.json"),
@@ -680,6 +793,63 @@ class NativePlan:
                                              readback["target_edges"], origins)
         except (ValueError, KeyError) as error:
             raise NativePlanError("REJECTED", "NATIVE_TARGET_DEPENDENCY_ORIGIN") from error
+        if self.project.native_lemma_index:
+            from .native_lemma_index import build_index, find
+            from .native_lemma_application import application_source, verify_application
+            try:
+                index = build_index(self.target_actuals, self.target_dependency_graphs,
+                                    readback["declarations"], origins)
+                index["downstream_discovery"] = {
+                    name: find(index, actual, loaded_origins=origins,
+                               generation_content_sha256=index["generation_content_sha256"])
+                    for name, actual in self.target_actuals.items()
+                    if readback["declarations"][name]["disposition"] == "REBOUND"}
+            except (ValueError, KeyError) as error:
+                raise NativePlanError("REJECTED", "NATIVE_LEMMA_INDEX_ORIGIN") from error
+            trials = {}
+            for number, (name, candidates) in enumerate(index["downstream_discovery"].items()):
+                if not candidates:
+                    trials[name] = {"status": "NO_INDEX_CANDIDATE"}
+                    continue
+                candidate = candidates[0]
+                directory = self.work / "lemma-applications" / f"item-{number}"
+                directory.mkdir(parents=True)
+                source = directory / "IndexedApplication.v"
+                try:
+                    source.write_text(application_source(name, candidate))
+                    trial_project = replace(self.project, external_load_paths=(
+                        *self.project.external_load_paths, (directory, "B81IndexTrial")))
+                    log = self._compile(source, directory, self.target, trial_project,
+                                        "indexed-application", source_side=False)
+                    verified = verify_application(log, self.target_actuals[name], candidate)
+                    flags = self.adapter._load_path(
+                        self.target, self.project.logical_root,
+                        (*self.project.external_load_paths, (directory, "B81IndexTrial")))
+                    checked = self.engine.run(
+                        [self.adapter.toolchain.bin / "rocq", "check", "-o", *flags,
+                         *self.engine.ltac2_path, "B81IndexTrial.IndexedApplication"],
+                        budget=self.budget, work=directory, label="indexed-kernel")
+                    trace = checked.stdout + checked.stderr
+                    if checked.returncode or "Modules were successfully checked" not in trace:
+                        raise ValueError("NATIVE_INDEX_APPLICATION_KERNEL")
+                    roots = {"target": staging, "Corelib": self.adapter.toolchain.corelib,
+                             "Ltac2": self.adapter.toolchain.prefix / "lib/coq/user-contrib/Ltac2",
+                             "application": directory,
+                             **{logical: path for path, logical in self.project.external_load_paths}}
+                    application_origins = checked_origins(trace, roots)
+                    row = next(row for row in index["entries"] if row["name"] == candidate)
+                    if application_origins.get(row["artifact_key"]) != row["artifact_sha256"]:
+                        raise ValueError("NATIVE_INDEX_APPLICATION_ORIGIN")
+                    trials[name] = {"status": "TYPED_APPLICATION_CHECKED", "candidate": candidate,
+                                    "source_sha256": _hash(source), "vo_sha256": _hash(source.with_suffix(".vo")),
+                                    "compile_log_sha256": _hash(directory / "indexed-application.log"),
+                                    "kernel_log_sha256": _hash(directory / "indexed-kernel.log"),
+                                    **verified}
+                except (NativePlanError, ValueError, KeyError, OSError, StopIteration) as error:
+                    trials[name] = {"status": "APPLICATION_UNVERIFIED", "candidate": candidate,
+                                    "reason": str(error)}
+            index["application_trials"] = trials
+            atomic_json(staging / "native-lemma-index.json", index)
         required = {*(f"target/theories/{file.relative_path.with_suffix('.vo')}"
                       for file in self.project.files),
                     *(f"target/client/{client.source.with_suffix('.vo').name}"

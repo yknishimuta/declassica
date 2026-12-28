@@ -51,6 +51,23 @@ def read_dependency_graph(log: str) -> dict:
     return result
 
 
+def dependency_graph_diagnostics(graph: dict) -> dict:
+    """Describe observed graph gaps without treating the partial closure as complete."""
+    nodes = graph["nodes"]
+    pending = sorted({dst for _, _, dst in graph["edges"] if dst not in nodes})
+    unresolved = sorted(name for name, status in nodes.items()
+                        if status in {"unavailable", "primitive", "section_variable"})
+    return {
+        "complete": graph["budget_complete"] and not pending and not unresolved,
+        "visited_nodes": len(nodes),
+        "pending_nodes": len(pending),
+        "pending_sample": pending[:16],
+        "unresolved_nodes": unresolved,
+        "observed_assumptions": sorted(name for name, status in nodes.items()
+                                       if status == "assumption"),
+    }
+
+
 def bind_declaration_evidence(declaration, graph: dict, *, artifact: Path,
                               artifact_key: str, checked_origins: dict[str, str],
                               generation: str, module_loads: list[str],

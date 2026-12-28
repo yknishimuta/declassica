@@ -1,7 +1,7 @@
-# alpha.3 scope
+# alpha.4 candidate scope
 
-The `v0.2.0-alpha.3` release retains the published alpha.2 fixed examples
-and adds the following explicitly selected routes. Each result belongs to its
+The `v0.2.0-alpha.4` candidate retains the published fixed examples and
+the following explicitly selected routes. Each result belongs to its
 own contract, environment lock, generation, and receipt.
 
 | Route | Demonstrated scope |
@@ -10,6 +10,7 @@ own contract, environment lock, generation, and receipt.
 | `NATIVE_CIC_PINNED_BASIS_93_V4` | Only the fixed Rocq 9.3 V4 foundation, five certified basis declarations, and CardinalProbe, TypedProbe, OpaqueClient. This is a separate profile, selected explicitly. |
 | `SELECTIVE_LOCAL_VERIFIED` | Only the fixed Rocq 9.2 Sets basis, `sincl_add_x`, `card_Add_gen`, their constructive partial library, and three fixed clients. The output namespace and generation are recorded in the dedicated receipt. |
 | Fixed evaluation plans | DecBool and fixed native examples; Rocq 9.2 stdpp and MathComp boot HB preservation. Rocq 9.3 MathComp core is `UNSUPPORTED` at its preflight. |
+| Structure-preserving opt-in | B46-AA artificial composite fixture through the native seven gates. Natural-proof local transformations remain research results, not general library acceptance. |
 
 The fixed profile commands require a matching companion source archive, a
 separately installed Rocq environment, and an external release trust anchor.

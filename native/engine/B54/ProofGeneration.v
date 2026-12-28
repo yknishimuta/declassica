@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: MIT *)
 (* B54 research route, separate from the formal project driver. *)
-From Ltac2 Require Import Ltac2 Constr Array Int List Ref Control Std.
+From Ltac2 Require Import Ltac2 Constr Array Int List Ref Control Std Message.
 From B21 Require Import NativeIR ScopedSites.
 From B22 Require Import ContextIndex NativeRewrite.
 From B23 Require Import NativeExact.
@@ -10,6 +10,20 @@ Import NativeIR.NativeIR ScopedSites.ScopedSites ContextIndex.ContextIndex
 
 Module ProofGeneration.
 Ltac2 ir t := NativeRewrite.NativeRewrite.native t.
+Ltac2 pending_goal id goal :=
+  log_num "B74_PENDING_ID " id;
+  Message.print (Message.concat (Message.of_string "B74_PENDING_TYPE ")
+    (Message.of_constr goal)).
+Ltac2 equality_instance ty := match Constr.Unsafe.kind ty with
+  | Constr.Unsafe.App h _ => match Constr.Unsafe.kind h with
+    | Constr.Unsafe.Ind _ u => u
+    | _ => reject "B74_EQUALITY_INSTANCE" end
+  | _ => reject "B74_EQUALITY_INSTANCE" end.
+Ltac2 equality_constant reference universe :=
+  match Constr.Unsafe.kind reference with
+  | Constr.Unsafe.Constant c _ =>
+    Constr.Unsafe.make (Constr.Unsafe.Constant c universe)
+  | _ => reject "B74_EQUALITY_CONSTANT" end.
 Ltac2 local_projection ctx goal limit :=
   let rec visit i rows := match rows with
   | [] => None
@@ -34,6 +48,72 @@ Ltac2 local_projection ctx goal limit :=
     end
   end in visit 1 ctx.
 
+(* B74: a typed local equality can transport a proof of a unary predicate.
+   The predicate, both endpoints, and the equality are read from the current
+   kernel context. No declaration name or reference proof is consulted. *)
+Ltac2 local_transport ctx goal limit :=
+  let target := match Constr.Unsafe.kind goal with
+  | Constr.Unsafe.App h args =>
+    if Int.equal (Array.length args) 1 then Some (h,Array.get args 0)
+    else None
+  | _ => None end in
+  match target with
+  | None => None
+  | Some (head,destination) =>
+    let budget := Ref.ref 64 in
+    let rec proofs i rows := match rows with
+    | [] => None
+    | _::tail =>
+      let source_proof := rel i in
+      let source_type := checked_type ctx (ir source_proof) limit in
+      let source := match Constr.Unsafe.kind source_type with
+      | Constr.Unsafe.App h args =>
+        if Bool.and (Constr.equal h head) (Int.equal (Array.length args) 1)
+        then Some (Array.get args 0) else None
+      | _ => None end in
+      let found := match source with
+      | None => None
+      | Some origin =>
+        let rec equalities j remaining := match remaining with
+        | [] => None
+        | _::rest =>
+          need (Int.lt 0 (Ref.get budget)) "B74_TRANSPORT_BUDGET";
+          Ref.set budget (Int.sub (Ref.get budget) 1);
+          let equality := rel j in
+          let equality_type := checked_type ctx (ir equality) limit in
+          let args := shape equality_type constr:(@eq) 3 in
+          let candidate := match args with
+          | None => None
+          | Some args =>
+            let universe := equality_instance equality_type in
+            let carrier := Array.get args 0 in
+            let lhs := Array.get args 1 in
+            let rhs := Array.get args 2 in
+            let forward := Bool.and (Constr.equal origin lhs)
+              (Constr.equal destination rhs) in
+            let reverse := Bool.and (Constr.equal origin rhs)
+              (Constr.equal destination lhs) in
+            (* The fixed eliminator universe is verified here only for nat.
+               Other carriers remain typed obligations, not guessed terms. *)
+            if Bool.and (Constr.equal carrier constr:(nat))
+              (Bool.or forward reverse) then
+              let evidence := if forward then equality else
+                app (equality_constant constr:(@eq_sym) universe)
+                  [|carrier;lhs;rhs;equality|] in
+              let motive := lam carrier (app (lift 1 head) [|rel 1|]) in
+              let proof := app (equality_constant constr:(@eq_ind) universe)
+                [|carrier;origin;motive;source_proof;destination;evidence|] in
+              Some (checked ctx goal proof limit)
+            else None end in
+          match candidate with Some _ => candidate
+          | None => equalities (Int.add j 1) rest end
+        end in equalities 1 ctx
+      end in
+      match found with Some _ => found
+      | None => proofs (Int.add i 1) tail end
+    end in proofs 1 ctx
+  end.
+
 Ltac2 rec solve_extended cache fuel p limit :=
   tick fuel;
   match p with
@@ -43,7 +123,12 @@ Ltac2 rec solve_extended cache fuel p limit :=
     | None =>
       let proof := match local_projection ctx goal limit with
       | Some proof => log_num "B54_SOLVED_INTERMEDIATE " id; proof
-      | None => solve cache fuel (Pending id ctx goal) limit end in
+      | None => match local_transport ctx goal limit with
+        | Some proof => log_num "B74_SOLVED_TRANSPORT " id; proof
+        | None =>
+          pending_goal id goal;
+          solve cache fuel (Pending id ctx goal) limit
+        end end in
       let proof := checked ctx goal proof limit in
       Ref.set cache (Solved id ctx goal proof :: Ref.get cache); proof end)
   | Abstract ctx goal child =>

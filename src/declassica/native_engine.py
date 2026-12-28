@@ -83,7 +83,8 @@ class NativeEngine:
 
 
 def build_engine(repository: Path, toolchain: Toolchain, destination: Path, *,
-                 budget: RunBudget, fixtures: bool = False) -> NativeEngine:
+                 budget: RunBudget, fixtures: bool = False,
+                 local_solver: bool = False) -> NativeEngine:
     version = toolchain.expected["rocq"]
     if version not in {"9.3.0", "9.2.0"} or not toolchain.isolated or toolchain.kernel_flags != ("-boot",):
         raise NativeEngineError("native engine requires an attested Rocq 9.2.0 or 9.3.0 installation")
@@ -103,6 +104,12 @@ def build_engine(repository: Path, toolchain: Toolchain, destination: Path, *,
     engine_sources = source_root / "engine"
     fixture_sources = repository / "tests/native/fixtures"
     order = ((fixture_sources if fixtures else engine_sources) / "order.txt").read_text().splitlines()
+    if local_solver:
+        if fixtures:
+            raise NativeEngineError("local solver cannot be combined with fixture engine")
+        order.extend(("B75.ListComparison", "B75.RelationalSynthesis",
+                      "B75.StructuralAdd", "B75.LocalBranchSynthesis",
+                      "B81.ProjectLocal"))
     if not order or len(order) != len(set(order)):
         raise NativeEngineError("invalid native engine inventory")
     sources = []

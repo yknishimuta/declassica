@@ -1,12 +1,14 @@
 """Small refusal controls for the opt-in fixed 9.3 profile."""
 
 import hashlib
+import contextlib
+import io
 from pathlib import Path
 import tempfile
 import unittest
 
-from declassica.cli import parser
-from declassica.pinned_basis93 import _anchor, check
+from declassica.cli import main, parser
+from declassica.pinned_basis93 import _anchor
 
 
 REPO = Path(__file__).resolve().parents[2]
@@ -28,8 +30,13 @@ class PinnedBasis93Test(unittest.TestCase):
 
     def test_existing_output_is_refused_before_verification(self):
         with tempfile.TemporaryDirectory() as root:
-            with self.assertRaisesRegex(ValueError, "OUTPUT_EXISTS"):
-                check(REPO, ANCHOR, ANCHOR_SHA256, Path(root))
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                status = main(["basis93", "--profile", "pinned-basis93-v4",
+                               "--anchor", str(ANCHOR), "--anchor-sha256", ANCHOR_SHA256,
+                               "--output", root])
+            self.assertEqual(status, 2)
+            self.assertIn('"reason": "OUTPUT_EXISTS"', output.getvalue())
 
 
 if __name__ == "__main__":

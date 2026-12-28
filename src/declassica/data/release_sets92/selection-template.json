@@ -184,7 +184,7 @@
           },
           {
             "path": "src/declassica/native_plan.py",
-            "sha256": "b2e3f6e2ab5485bf9987a9690a9ee58a1f07138cb238404912b01d22ff16b8ac"
+            "sha256": "6dd4d9eace3f048bb95d088b785fc2a671a93af5367ab1c5011821c3d1094884"
           }
         ],
         "proposal_relative": "native/module-0/proof-0/proposal.log",

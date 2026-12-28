@@ -66,9 +66,9 @@ its fixed case contracts are used by the CLI.
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install declassica-0.2.0a3-py3-none-any.whl
-tar -xzf declassica-v0.2.0-alpha.3.tar.gz
-cd declassica-v0.2.0-alpha.3
+python -m pip install declassica-0.2.0a4-py3-none-any.whl
+tar -xzf declassica-v0.2.0-alpha.4.tar.gz
+cd declassica-v0.2.0-alpha.4
 declassica --help
 declassica cases
 ```

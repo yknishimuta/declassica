@@ -10,9 +10,9 @@ contain Rocq objects or historical research evidence.
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install /path/to/declassica-0.2.0a3-py3-none-any.whl
-tar -xzf /path/to/declassica-v0.2.0-alpha.3.tar.gz
-companion=/path/to/declassica-v0.2.0-alpha.3
+python -m pip install /path/to/declassica-0.2.0a4-py3-none-any.whl
+tar -xzf /path/to/declassica-v0.2.0-alpha.4.tar.gz
+companion=/path/to/declassica-v0.2.0-alpha.4
 ```
 
 For the fixed Rocq 9.2 Sets route, provide a local JSON file with schema

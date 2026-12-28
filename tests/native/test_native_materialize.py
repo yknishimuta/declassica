@@ -7,7 +7,8 @@ from declassica.inventory import inventory_source
 from declassica.native_materialize import (MaterializationError, decode_term,
                                             match_source_inventory, proof_spans,
                                             source_declarations, read_declaration, replace_proofs,
-                                            SectionBinder,
+                                            SectionBinder, SectionLocalReference,
+                                            SourceDeclaration, ProofSpan, NativeDeclaration,
                                             render_section_body, specialization_paths)
 
 
@@ -17,6 +18,20 @@ def ref(name):
 
 
 class MaterializationTest(unittest.TestCase):
+    def test_named_goal_variables_require_captured_scope(self):
+        first = ["var", "4827"]
+        second = ["var", "482730"]
+        term = decode_term(["app", ["lambda", 1, ["prop"], first], [second]],
+                           codec="native-term-v2", named_scope=("H'", "H'0"))
+        self.assertIn("H'0", term.gallina)
+        self.assertIn("H'", term.gallina)
+        for scope in ((), ("H'",), ("H'", "H'"), ("H'", "outside.name")):
+            with self.subTest(scope=scope), self.assertRaises(MaterializationError):
+                decode_term(second, codec="native-term-v2", named_scope=scope)
+        collision = decode_term(["lambda", 1, ["prop"], ["var", "6430"]],
+                                codec="native-term-v2", named_scope=("d0",))
+        self.assertIn("fun (d1 : Prop) => d0", collision.gallina)
+
     def test_v2_cast_kind_type_universe_and_binder_are_preserved(self):
         level = ["global", "436f72656c6962", "74657374", 2]
         sort = ["type", [[level, 0]], "54797065407b436f72656c69622e757d"]
@@ -295,6 +310,75 @@ class MaterializationTest(unittest.TestCase):
         self.assertEqual(render_section_body(body, typ, binders, body), "Q")
         with self.assertRaisesRegex(MaterializationError, "NATIVE_SECTION_DEFINITION"):
             render_section_body(body, typ, (binders[1], binders[0], binders[2]), body)
+
+    def test_section_reference_uses_typed_prefix_and_source_origin(self):
+        binders = (SectionBinder("P", 0, 1, "p"),
+                   SectionBinder("h", 2, 3, "h"))
+        target_span = ProofSpan("target", "source", "header", "proof",
+                                100, 110, 111, 120, binders)
+        helper_span = ProofSpan("helper", "source", "hheader", "hproof",
+                                10, 20, 21, 30, binders)
+        helper_source = SourceDeclaration("helper", "proof", 10, 30, helper_span)
+        name = "Pkg.Mod.helper"
+        constant = ["const", name.encode().hex(), name.encode().hex(), [[], [], ""]]
+        typ = decode_term(["prod", 1, ["prop"], ["prod", 1, ["rel", 1], ["prop"]]],
+                          codec="native-term-v2")
+        external_type = decode_term(["prod", 1, ["prop"],
+            ["prod", 1, ["rel", 1], ["prod", 1, ["prop"], ["prop"]]]],
+            codec="native-term-v2")
+        external = NativeDeclaration(name, name, external_type, external_type, external_type)
+        reference = SectionLocalReference(helper_source, external)
+        term = decode_term(["lambda", 1, ["prop"], ["lambda", 1, ["rel", 1],
+                            ["app", constant, [["rel", 2], ["rel", 1], ["rel", 1]]]]],
+                           codec="native-term-v2")
+        rendered = render_section_body(term, typ, binders, term,
+            local_references=(reference,), target_span=target_span,
+            target_canonical="Pkg.Mod.target")
+        self.assertEqual(rendered, "(@helper h)")
+        swapped = decode_term(["lambda", 1, ["prop"], ["lambda", 1, ["rel", 1],
+                               ["app", constant, [["rel", 1], ["rel", 2], ["rel", 1]]]]],
+                              codec="native-term-v2")
+        with self.assertRaisesRegex(MaterializationError, "REFERENCE_BINDER"):
+            render_section_body(swapped, typ, binders, swapped,
+                local_references=(reference,), target_span=target_span,
+                target_canonical="Pkg.Mod.target")
+        with self.assertRaisesRegex(MaterializationError, "REFERENCE_ORIGIN"):
+            render_section_body(term, typ, binders, term,
+                local_references=(SectionLocalReference(helper_source,
+                    replace(external, canonical="Other.Mod.helper")),),
+                target_span=target_span, target_canonical="Pkg.Mod.target")
+
+    def test_section_reference_definition_and_universe_fail_closed(self):
+        binders = (SectionBinder("P", 0, 1, "p"),
+                   SectionBinder("Q", 2, 3, "q", "definition"))
+        target_span = ProofSpan("target", "source", "header", "proof",
+                                100, 110, 111, 120, binders)
+        helper_span = ProofSpan("helper", "source", "hheader", "hproof",
+                                10, 20, 21, 30, binders)
+        helper_source = SourceDeclaration("helper", "proof", 10, 30, helper_span)
+        name = "Pkg.Mod.helper"
+        constant = ["const", name.encode().hex(), name.encode().hex(), [[], [], ""]]
+        typ = decode_term(["prod", 1, ["prop"], ["prop"]], codec="native-term-v2")
+        external = NativeDeclaration(name, name, typ, typ, typ)
+        reference = SectionLocalReference(helper_source, external)
+        body = decode_term(["lambda", 1, ["prop"],
+                            ["let", 1, ["rel", 1], ["prop"],
+                             ["app", constant, [["rel", 2], ["rel", 1]]]]],
+                           codec="native-term-v2")
+        self.assertEqual(render_section_body(body, typ, binders, body,
+            local_references=(reference,), target_span=target_span,
+            target_canonical="Pkg.Mod.target"), "(@helper Q)")
+        wrong_type = decode_term(["prod", 1, ["set"], ["prop"]], codec="native-term-v2")
+        with self.assertRaisesRegex(MaterializationError, "REFERENCE_TYPE"):
+            render_section_body(body, typ, binders, body,
+                local_references=(SectionLocalReference(helper_source,
+                    replace(external, public_type=wrong_type)),),
+                target_span=target_span, target_canonical="Pkg.Mod.target")
+        with self.assertRaisesRegex(MaterializationError, "REFERENCE_ORIGIN"):
+            render_section_body(body, typ, binders, body,
+                local_references=(SectionLocalReference(helper_source,
+                    replace(external, constraints=(("universe",),))),),
+                target_span=target_span, target_canonical="Pkg.Mod.target")
 
     def test_parser_recorded_definition_and_settings_preserve_proof_boundary(self):
         source = (b"Definition decidable (P:Prop) := P \\/ ~ P.\n"

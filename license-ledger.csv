@@ -1,5 +1,5 @@
 component,use,bundled,version_or_commit,license,notice
-Declassica first-party material,Source and wheel,yes,v0.2.0-alpha.3,MIT,LICENSE
+Declassica first-party material,Source and wheel,yes,v0.2.0-alpha.4,MIT,LICENSE
 stdlib,Fixed evaluation input and separately installed Rocq library,no,8dd155bc10529814202f8f4c643e5ae6c2c88fa6,LGPL-2.1-only,https://github.com/rocq-prover/stdlib/blob/8dd155bc10529814202f8f4c643e5ae6c2c88fa6/LICENSE
 mathcomp,Fixed MathComp boot evaluation input,no,7cde45afa55ead3410e17081d9ab4bdd53def3e7,CECILL-B,https://github.com/math-comp/math-comp/blob/7cde45afa55ead3410e17081d9ab4bdd53def3e7/LICENCE
 stdpp,Fixed external evaluation input,no,c844713f8faa5dce80f131eace5418e092880971,BSD-3-Clause,https://github.com/rocq-iris/stdpp/blob/c844713f8faa5dce80f131eace5418e092880971/LICENSE

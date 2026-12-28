@@ -93,6 +93,11 @@ class Project:
     filtered_stdlib_modules: tuple[str, ...]
     native_baseline_preloads: tuple[str, ...] = ()
     native_fixed_stdlib_overlay: bool = False
+    native_structure_plan: bool = False
+    native_local_planning: bool = False
+    native_lemma_index: bool = False
+    native_local_execution: bool = False
+    native_target_preloads: tuple[str, ...] = ()
 
     @property
     def client(self) -> Path:
@@ -178,6 +183,19 @@ def load_project(repository: Path, activation_path: Path) -> Project:
     overlay = activation.get("native_fixed_stdlib_overlay", False)
     if type(overlay) is not bool:
         raise ProjectContractError("FIXED_STDLIB_OVERLAY_FLAG")
+    structure_plan = activation.get("native_structure_plan", False)
+    if type(structure_plan) is not bool or (structure_plan and activation.get("track") != "native"):
+        raise ProjectContractError("NATIVE_STRUCTURE_PLAN_FLAG")
+    local_planning = activation.get("native_local_planning", False)
+    if type(local_planning) is not bool or (local_planning and activation.get("track") != "native"):
+        raise ProjectContractError("NATIVE_LOCAL_PLANNING_FLAG")
+    lemma_index = activation.get("native_lemma_index", False)
+    if type(lemma_index) is not bool or (lemma_index and activation.get("track") != "native"):
+        raise ProjectContractError("NATIVE_LEMMA_INDEX_FLAG")
+    local_execution = activation.get("native_local_execution", False)
+    if (type(local_execution) is not bool or
+            (local_execution and (activation.get("track") != "native" or not local_planning))):
+        raise ProjectContractError("NATIVE_LOCAL_EXECUTION_FLAG")
     for entry in activation.get("external_dependencies", ()):
         if entry["kind"] == "filtered_toolchain_stdlib":
             filtered_stdlib_modules.extend(entry["excluded_modules"])
@@ -213,6 +231,10 @@ def load_project(repository: Path, activation_path: Path) -> Project:
         filtered_stdlib_modules=tuple(filtered_stdlib_modules),
         native_baseline_preloads=tuple(activation.get("native_baseline_preloads", ())),
         native_fixed_stdlib_overlay=overlay,
+        native_structure_plan=structure_plan,
+        native_local_planning=local_planning,
+        native_lemma_index=lemma_index,
+        native_local_execution=local_execution,
     )
 
 
@@ -772,10 +794,12 @@ class ProjectPipeline:
             )
             if ambient_stdlib:
                 result = compile_method(source, root, project.logical_root)
-            elif project.native_baseline_preloads:
+            elif project.native_baseline_preloads or project.native_target_preloads:
                 flags = self.adapter._load_path(root, project.logical_root, project.external_load_paths)
                 flags.extend(flag for module in project.native_baseline_preloads
                              for flag in ("-require-import", module))
+                flags.extend(flag for module in project.native_target_preloads
+                             for flag in ("-require", module))
                 result = self.adapter.compile_in_workspace(source, root, flags)
             else:
                 result = compile_method(
@@ -1088,6 +1112,14 @@ class ProjectPipeline:
         native = strategy == "native-typed"
         if project.native_fixed_stdlib_overlay and not native:
             raise ProjectContractError("FIXED_STDLIB_OVERLAY_REQUIRES_NATIVE_TYPED")
+        if project.native_structure_plan and not native:
+            raise ProjectContractError("NATIVE_STRUCTURE_PLAN_REQUIRES_NATIVE_TYPED")
+        if project.native_local_planning and not native:
+            raise ProjectContractError("NATIVE_LOCAL_PLANNING_REQUIRES_NATIVE_TYPED")
+        if project.native_lemma_index and not native:
+            raise ProjectContractError("NATIVE_LEMMA_INDEX_REQUIRES_NATIVE_TYPED")
+        if project.native_local_execution and not native:
+            raise ProjectContractError("NATIVE_LOCAL_EXECUTION_REQUIRES_NATIVE_TYPED")
         baseline_project = project
         if native:
             from .native_materialize import qualified_name
@@ -1191,6 +1223,9 @@ class ProjectPipeline:
                 native_plan.record_module_dependencies(baseline_deps)
                 target_sources, rewrite_count, candidate_attempts = native_plan.materialize(
                     [by_source[path] for path in baseline_deps.order])
+                if native_plan.target_preloads:
+                    project = replace(project,
+                                      native_target_preloads=tuple(sorted(native_plan.target_preloads)))
             except MaterializationError as error:
                 raise NativePlanError("UNSUPPORTED", str(error)) from error
         else:
@@ -1214,6 +1249,12 @@ class ProjectPipeline:
                     if f"Error: Cannot find library {module} in loadpath" in str(error):
                         raise NativePlanError("BLOCKED", f"NATIVE_EXCLUDED_TARGET_DEPENDENCY {module}") from error
             raise
+        if native and project.native_structure_plan:
+            from .native_structure_plan import require_no_affected_reuse
+            try:
+                require_no_affected_reuse(native_plan.structure_plan, self.reused_modules)
+            except ValueError as error:
+                raise NativePlanError("BLOCKED", str(error)) from error
         if self.budget is not None:
             self.budget.record_stage("target_build", target_build_started)
         target_audit_started = self.budget.clock() if self.budget is not None else 0.0

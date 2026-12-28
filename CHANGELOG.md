@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.2.0-alpha.4 (release candidate)
+
+- Add an opt-in, bounded local transformation route that prioritizes preservation of source regions and proof structure. The B46-AA artificial fixture has passed the existing seven gates; this does not establish whole-library conversion.
+- Connect typed local regions, same-generation lemma lookup, dependency-aware regeneration planning, and downstream proof preservation in the limited tested routes.
+- Keep the existing strict and fixed-basis profiles separate, with independent checker and receipt verification. The Rocq 9.2 Sets profile remains limited to two selected theorems and three clients.
+- Preserve the published alpha.3 contracts, the known Rocq 9.3 strict refusals, the S02 isolation obligation, and RG-01 DRAFT/UNKNOWN status.
+
 ## v0.2.0-alpha.3
 
 - Retain the `NATIVE_CIC_STRICT` seven-gate contract and its fixed Rocq 9.2

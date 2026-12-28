@@ -72,7 +72,7 @@ def _expand(value: object, replacements: dict[str, str]) -> object:
 def _anchor(companion: Path, path: Path, sha256: str) -> tuple[dict, dict]:
     anchor = strict_json(_file(path, sha256, "EXTERNAL_ANCHOR_DRIFT").read_bytes())
     require(anchor.get("schema") == "declassica.release-sets92-anchor.v1"
-            and anchor.get("version") == "0.2.0a3"
+            and anchor.get("version") == "0.2.0a4"
             and anchor.get("environment_id") == "p06-r2-sets92-foundation-v3",
             "RELEASE_ANCHOR_SCOPE")
     _file(Path(__file__), anchor["wrapper_sha256"], "RUNNING_WRAPPER_DRIFT")

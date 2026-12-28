@@ -50,7 +50,7 @@ def _file(path: Path, expected: str, reason: str) -> Path:
 def _anchor(repository: Path, anchor_path: Path, anchor_sha256: str) -> tuple[dict, dict]:
     anchor = strict_json(_file(anchor_path, anchor_sha256, "EXTERNAL_ANCHOR_DRIFT").read_bytes())
     require(anchor.get("schema") == "declassica.release-basis93-anchor.v1"
-            and anchor.get("version") == "0.2.0a3"
+            and anchor.get("version") == "0.2.0a4"
             and anchor.get("environment_id") == "B38_RR_FOUNDATION_93_V4"
             and anchor.get("generation_id") == "B38_RR_PROBE_DIAGNOSTIC_V4",
             "ANCHOR_SCOPE")

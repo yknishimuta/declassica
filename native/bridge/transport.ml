@@ -49,7 +49,7 @@ let relevance = function
   | Sorts.Irrelevant -> fail "BINDER_RELEVANCE"
   | Sorts.RelevanceVar _ -> fail "BINDER_QUALITY"
 
-let quote env sigma levels term =
+let quote ?(allow_vars=false) env sigma levels term =
   let fuel = ref 120000 in
   let rec node depth t =
     decr fuel;
@@ -61,6 +61,7 @@ let quote env sigma levels term =
     let annots xs = array (Array.to_list (Array.map rel xs)) in
     match kind t with
     | Rel i -> fields "rel" [string_of_int i]
+    | Var id when allow_vars -> fields "var" [text (Id.to_string id)]
     | Sort s when Sorts.is_prop s -> fields "prop" []
     | Sort s when Sorts.is_set s -> fields "set" []
     | Sort (Sorts.Type u as s) ->
@@ -269,6 +270,7 @@ let inline_helper env body =
       "B31.Discovery.stable_classical_case";
       "B31.ConstructiveLemmas.cardinal_list_relation";
       "B31.ConstructiveLemmas.add_cover_from_relation";
+      "B75.ListComparison.membership_equivalence_length";
     ]
   in
   let gas = ref 18000 in
@@ -382,6 +384,86 @@ let emit_preserved label root g =
     [qualified_constant name; text (identity name); constraints; public; body_type; proof] in
   Feedback.msg_notice Pp.(str ("DECLASSICA_NATIVE_TERM " ^ Bytes.to_string label ^ " " ^ payload))
 
+(* Diagnostic capture at the actual source proof boundary. Named variables are
+   retained with their checked local declarations; this does not construct a
+   proof term or change the goal. *)
+let capture_goal label g =
+  let env, decode = kernel g in
+  let sigma = Proofview.Goal.sigma g in
+  let goal = decode (Proofview.Goal.concl g) in
+  ignore (Typeops.infer_type env goal);
+  let levels = ref Univ.Level.Set.empty in
+  let quoted = quote ~allow_vars:true env sigma levels goal in
+  let context = List.rev (Environ.named_context env) in
+  let rows = List.map (function
+    | Context.Named.Declaration.LocalAssum (annot,typ) ->
+        ignore (Typeops.infer_type env typ);
+        fields "assumption" [text (Id.to_string annot.Context.binder_name);
+          quote ~allow_vars:true env sigma levels typ]
+    | Context.Named.Declaration.LocalDef (annot,value,typ) ->
+        ignore (Typeops.infer_type env typ);
+        let got = Typeops.infer env value in
+        require (Constr.equal got.Environ.uj_val value) "GOAL_CONTEXT_ADJUSTMENT";
+        require (Conversion.conv_leq env got.Environ.uj_type typ = Ok ())
+          "GOAL_CONTEXT_DEFINITION";
+        fields "definition" [text (Id.to_string annot.Context.binder_name);
+          quote ~allow_vars:true env sigma levels typ;
+          quote ~allow_vars:true env sigma levels value]) context in
+  let constraints = UGraph.constraints_for ~kept:!levels (Environ.universes env) in
+  let constraints = array (List.map (fun (left, order, right) ->
+    let relation = match order with
+      | Univ.UnivConstraint.Lt -> "lt"
+      | Univ.UnivConstraint.Le -> "le"
+      | Univ.UnivConstraint.Eq -> "eq" in
+    array [level levels left; "\"" ^ relation ^ "\""; level levels right])
+    (Univ.UnivConstraints.elements constraints)) in
+  let payload = fields "native-goal-v1"
+    [text (Bytes.to_string label); array rows; quoted; constraints] in
+  Feedback.msg_notice Pp.(str ("DECLASSICA_NATIVE_GOAL " ^ payload))
+
+(* Inline only the existing bounded helper grammar in a proof generated for
+   the current goal. The source-side caller still has to replay the emitted
+   term without research modules and compare the real discharged body. *)
+let inline_goal label candidate g =
+  let env, decode = kernel g in
+  let sigma = Proofview.Goal.sigma g in
+  let goal = decode (Proofview.Goal.concl g) in
+  let candidate = decode candidate in
+  let check term =
+    let got = Typeops.infer env term in
+    require (Constr.equal got.Environ.uj_val term) "LOCAL_KERNEL_ADJUSTMENT";
+    require (Conversion.conv_leq env got.Environ.uj_type goal = Ok ())
+      "LOCAL_GOAL_TYPE" in
+  check candidate;
+  let transported = inline_helper env candidate in
+  check transported;
+  let rec no_research t =
+    (match kind t with
+     | Const (c,_) ->
+         let name = identity c in
+         require (not (String.starts_with ~prefix:"B31." name ||
+                       String.starts_with ~prefix:"B75." name)) "LOCAL_RESEARCH_DEPENDENCY"
+     | _ -> ());
+    Constr.iter no_research t in
+  no_research transported;
+  let levels = ref Univ.Level.Set.empty in
+  let quoted_goal = quote ~allow_vars:true env sigma levels goal in
+  let quoted_candidate = quote ~allow_vars:true env sigma levels candidate in
+  let quoted_transport = quote ~allow_vars:true env sigma levels transported in
+  let constraints = UGraph.constraints_for ~kept:!levels (Environ.universes env) in
+  let constraints = array (List.map (fun (left, order, right) ->
+    let relation = match order with
+      | Univ.UnivConstraint.Lt -> "lt"
+      | Univ.UnivConstraint.Le -> "le"
+      | Univ.UnivConstraint.Eq -> "eq" in
+    array [level levels left; "\"" ^ relation ^ "\""; level levels right])
+    (Univ.UnivConstraints.elements constraints)) in
+  let payload = fields "native-local-term-v1"
+    [text (Bytes.to_string label); quoted_goal; quoted_candidate;
+     quoted_transport; constraints] in
+  Feedback.msg_notice Pp.(str ("DECLASSICA_NATIVE_LOCAL_TERM " ^ payload));
+  EConstr.of_constr transported
+
 (* Diagnostic only. Produce a witness for one transparent delta/beta
    specialization at closed arguments. The publication verifier still
    requires exact structural readback of the submitted tree. *)
@@ -420,6 +502,10 @@ let () =
     (bytes @-> constr @-> constr @-> bool @-> gret unit) emit;
   define Tac2expr.{mltac_plugin = "declassica_b22.transport"; mltac_tactic = "emit_preserved"}
     (bytes @-> constr @-> gret unit) emit_preserved;
+  define Tac2expr.{mltac_plugin = "declassica_b22.transport"; mltac_tactic = "capture_goal"}
+    (bytes @-> gret unit) capture_goal;
+  define Tac2expr.{mltac_plugin = "declassica_b22.transport"; mltac_tactic = "inline_goal"}
+    (bytes @-> constr @-> gret constr) inline_goal;
   define Tac2expr.{mltac_plugin = "declassica_b22.transport"; mltac_tactic = "dependency_graph"}
     (constr @-> gret unit) dependency_graph;
   define Tac2expr.{mltac_plugin = "declassica_b22.transport"; mltac_tactic = "specialization"}
